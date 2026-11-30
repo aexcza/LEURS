@@ -60,7 +60,7 @@
       background: #ffffff;
       box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
       border: 1px solid #cbd5e1;
-      padding: 13mm 15mm;
+      padding: 12mm 14mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -72,7 +72,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 10mm;
+        margin: 8mm 10mm;
       }
 
       body {
@@ -136,10 +136,10 @@
     <!-- Header -->
     <div class="text-center max-w-lg mx-auto mb-5">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#163a5f]">
-        LEURS 
+        LIWO ENGINEERING CONSULTANCY
       </p>
       <h1 class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight mt-0.5 leading-tight">
-        LIWO ENGINEERING UNIFIED REPORTING SYSTEM
+        REPORTING SYSTEM
       </h1>
       <p class="text-xs text-slate-600 font-medium mt-1">
         Authorized project reporting, site documentation &amp; progress control
@@ -163,7 +163,7 @@
 
       <!-- Contextual Status Banner -->
       <div id="auth-status-banner" class="bg-slate-100/90 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-[11.5px] text-slate-700 leading-snug">
-        Account selected: <strong class="font-bold text-slate-900">LIWO Administrator</strong> (<span class="font-mono-code">liwoec@gmail.com</span>). Enter password to sign in.
+        Account selected: <strong class="font-bold text-slate-900">LIWO Adminisrator</strong> (<span class="font-mono-code">liwoec@gmail.com</span>). Enter password to sign in.
       </div>
 
       <!-- SIGN IN FORM -->
@@ -328,7 +328,7 @@
           </button>
         </div>
 
-        <!-- Right Controls: Sync/Test Cloud, Load Cloud Reports, User Pill, Sign Out -->
+        <!-- Right Controls: Sync/Test Cloud, Load Cloud Reports, Sample Progress Report Tab, User Pill, Sign Out -->
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="btn-ws-sync-cloud" onclick="syncTestCloud('ws-cloud-label', 'btn-ws-sync-cloud')"
             class="px-2.5 py-1.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-700/80 text-xs font-bold flex items-center gap-1.5 transition">
@@ -336,10 +336,16 @@
             <span>Sync / Test Cloud</span>
           </button>
 
-          <button type="button" onclick="openCloudHistoryModal()"
+          <button type="button" id="btn-load-cloud-reports" onclick="openCloudHistoryModal()"
             class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
             <i data-lucide="folder-open" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>Load Cloud Reports</span>
+          </button>
+
+          <button type="button" id="btn-sample-report-tab" onclick="openSampleReportModal()"
+            class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/50 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>Sample Progress Report</span>
           </button>
 
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-300">
@@ -536,7 +542,7 @@
               <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">6</span>
               <h2 class="text-xs font-bold uppercase tracking-wider">Site Photo Documentation</h2>
             </div>
-            <span id="photo-counter-badge" class="font-mono-code text-[11px] font-bold text-amber-400">0 / 6 Photos</span>
+            <span id="photo-counter-badge" class="font-mono-code text-[11px] font-bold text-amber-400">0 / 15 Photos</span>
           </div>
           <div class="p-4 space-y-3">
             <div id="photo-dropzone"
@@ -549,7 +555,7 @@
               <div class="w-9 h-9 rounded-full bg-slate-900 text-amber-400 mx-auto flex items-center justify-center mb-1.5">
                 <i data-lucide="camera" class="w-4 h-4"></i>
               </div>
-              <p class="text-xs font-bold text-slate-800">Select Photos from Device Gallery or Drop Here (Max 6)</p>
+              <p class="text-xs font-bold text-slate-800">Select Photos from Device Gallery or Drop Here (Max 15)</p>
               <p class="text-[11px] text-slate-500 mt-0.5">Automatically compressed to max 1024px JPEG for lightweight Google Apps Script upload</p>
             </div>
 
@@ -606,7 +612,7 @@
                 <span>Submit &amp; Email Report</span>
               </button>
 
-              <button type="button" onclick="window.print()"
+              <button type="button" onclick="triggerExportOrPrint()"
                 class="py-2.5 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Print / Export PDF</span>
@@ -623,7 +629,7 @@
 
       </section>
 
-      <!-- RIGHT COLUMN: LIVE A4 PRINT PREVIEW (LOGO-FREE EXPORT, NO WAZZUP BANNER IN BODY) -->
+      <!-- RIGHT COLUMN: LIVE A4 PREVIEW (LOGO-FREE EXPORT, NO WAZZUP BANNER IN BODY) -->
       <section id="preview-column" class="xl:col-span-6 bg-slate-300/75 xl:h-[calc(100vh-58px)] xl:overflow-y-auto p-4 sm:p-6">
         <div class="a4-scale-container" id="a4-scale-container">
           <div class="a4-sheet" id="a4-sheet">
@@ -631,61 +637,61 @@
             <!-- TOP A4 DOCUMENT BODY -->
             <div>
               <!-- Formal Header Block (Strictly NO LIWO logo in exported/printed report) -->
-              <div class="border-b-2 border-slate-900 pb-3 mb-3.5 flex items-start justify-between gap-4">
+              <div class="border-b-2 border-slate-900 pb-2.5 mb-3 flex items-start justify-between gap-4">
                 <div>
-                  <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">LIWO ENGINEERING CONSULTANCY</p>
-                  <h2 id="prev-docTitle" class="text-[17px] font-extrabold text-slate-900 tracking-tight leading-tight uppercase">
-                    WEEKLY CONSTRUCTION PROGRESS REPORT
+                  <p class="text-[9.5px] font-extrabold uppercase tracking-widest text-amber-700">CONSTRUCTION PROGRESS REPORT</p>
+                  <h2 id="prev-docTitle" class="text-[16.5px] font-extrabold text-slate-900 tracking-tight leading-tight uppercase">
+                    WEEKLY PROGRESS REPORT
                   </h2>
-                  <p class="text-[10px] text-slate-500 font-medium">
-                    LEURS — LIWO Engineering Unified Reporting System
+                  <p id="prev-docSubtitle" class="text-[9.5px] text-slate-500 font-medium">
+                    Generated from LEURS 
                   </p>
                 </div>
                 <div class="text-right shrink-0">
-                  <span id="prev-cadencePill" class="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-amber-400 font-mono-code text-[10px] font-bold uppercase">
+                  <span id="prev-cadencePill" class="inline-block px-2 py-0.5 rounded bg-slate-900 text-amber-400 font-mono-code text-[9.5px] font-bold uppercase">
                     WEEKLY
                   </span>
-                  <p id="prev-reportNo" class="font-mono-code text-xs font-extrabold text-slate-900 mt-1">—</p>
-                  <p id="prev-reportDate" class="text-[10px] text-slate-600 font-semibold mt-0.5">Date: —</p>
+                  <p id="prev-reportNo" class="font-mono-code text-[11px] font-extrabold text-slate-900 mt-1">—</p>
+                  <p id="prev-reportDate" class="text-[9.5px] text-slate-600 font-semibold mt-0.5">Date: —</p>
                 </div>
               </div>
 
               <!-- Section 1: Project Identification Table -->
-              <table class="w-full text-[10.5px] border-collapse border border-slate-300 mb-3.5">
+              <table class="w-full text-[10px] border-collapse border border-slate-300 mb-3">
                 <tbody>
                   <tr>
-                    <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300 w-32">PROJECT TITLE</td>
-                    <td id="prev-projectTitle" class="px-2.5 py-1.5 border border-slate-300 font-bold text-slate-900" colspan="3">—</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300 w-28">PROJECT TITLE</td>
+                    <td id="prev-projectTitle" class="px-2 py-1 border border-slate-300 font-bold text-slate-900" colspan="3">—</td>
                   </tr>
                   <tr>
-                    <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300">CLIENT NAME</td>
-                    <td id="prev-clientName" class="px-2.5 py-1.5 border border-slate-300 text-slate-800">—</td>
-                    <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300 w-32">OVERALL PROGRESS</td>
-                    <td id="prev-overallProgress" class="px-2.5 py-1.5 border border-slate-300 font-mono-code font-extrabold text-emerald-800">0.00%</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300">CLIENT NAME</td>
+                    <td id="prev-clientName" class="px-2 py-1 border border-slate-300 text-slate-800">—</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300 w-32">OVERALL PROGRESS</td>
+                    <td id="prev-overallProgress" class="px-2 py-1 border border-slate-300 font-mono-code font-extrabold text-emerald-800">0.00%</td>
                   </tr>
                   <tr>
-                    <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300">LOCATION</td>
-                    <td id="prev-location" class="px-2.5 py-1.5 border border-slate-300 text-slate-800">—</td>
-                    <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300">COVERED PERIOD</td>
-                    <td id="prev-periodRange" class="px-2.5 py-1.5 border border-slate-300 font-mono-code text-slate-800">—</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300">LOCATION</td>
+                    <td id="prev-location" class="px-2 py-1 border border-slate-300 text-slate-800">—</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300">COVERED PERIOD</td>
+                    <td id="prev-periodRange" class="px-2 py-1 border border-slate-300 font-mono-code text-slate-800">—</td>
                   </tr>
                 </tbody>
               </table>
 
               <!-- Section 2: Work Accomplishment & Progress Breakdown -->
-              <div class="mb-3.5">
-                <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 flex justify-between">
+              <div class="mb-3">
+                <div class="bg-slate-900 text-white text-[9.5px] font-bold uppercase tracking-wider px-2 py-1 flex justify-between">
                   <span>1.0 Work Accomplishment &amp; Progress Breakdown</span>
                   <span id="prev-weightedSummary" class="font-mono-code text-amber-400">Weighted: 0.00%</span>
                 </div>
-                <div class="border border-t-0 border-slate-300 p-2">
-                  <table class="w-full text-[9.5px] border-collapse border border-slate-300">
+                <div class="border border-t-0 border-slate-300 p-1.5">
+                  <table class="w-full text-[9px] border-collapse border border-slate-300">
                     <thead>
                       <tr class="bg-slate-100 text-slate-800 font-bold">
-                        <th class="border border-slate-300 px-2 py-1 text-left">Work Item Description</th>
-                        <th class="border border-slate-300 px-2 py-1 text-center w-16">Weight %</th>
-                        <th class="border border-slate-300 px-2 py-1 text-center w-20">Accomp. %</th>
-                        <th class="border border-slate-300 px-2 py-1 text-left w-40">Remarks</th>
+                        <th class="border border-slate-300 px-1.5 py-1 text-left">Work Item Description</th>
+                        <th class="border border-slate-300 px-1.5 py-1 text-center w-14">Weight %</th>
+                        <th class="border border-slate-300 px-1.5 py-1 text-center w-16">Accomp. %</th>
+                        <th class="border border-slate-300 px-1.5 py-1 text-left w-36">Remarks</th>
                       </tr>
                     </thead>
                     <tbody id="prev-workTbody"></tbody>
@@ -694,61 +700,63 @@
               </div>
 
               <!-- Section 3: Executive Summary / Key Accomplishments -->
-              <div class="mb-3.5 avoid-break">
-                <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+              <div class="mb-3 avoid-break">
+                <div class="bg-slate-900 text-white text-[9.5px] font-bold uppercase tracking-wider px-2 py-1">
                   2.0 Executive Summary / Key Accomplishments
                 </div>
-                <div class="border border-t-0 border-slate-300 p-2.5 min-h-[52px]">
-                  <p id="prev-accomplishments" class="text-[10px] text-slate-700 leading-relaxed whitespace-pre-line">—</p>
+                <div class="border border-t-0 border-slate-300 p-2 min-h-[44px]">
+                  <p id="prev-accomplishments" class="text-[9.5px] text-slate-700 leading-snug whitespace-pre-line">—</p>
                 </div>
               </div>
 
               <!-- Sections 4 & 5: Issues/Risks & Next Period Work Plan -->
-              <div class="grid grid-cols-2 gap-3 mb-3.5 avoid-break">
+              <div class="grid grid-cols-2 gap-2.5 mb-3 avoid-break">
                 <div>
-                  <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+                  <div class="bg-slate-900 text-white text-[9.5px] font-bold uppercase tracking-wider px-2 py-1">
                     3.0 Issues, Risks &amp; Mitigation Measures
                   </div>
-                  <div class="border border-t-0 border-slate-300 p-2 min-h-[64px]">
-                    <p id="prev-issuesRisks" class="text-[9.5px] text-slate-700 leading-relaxed whitespace-pre-line">—</p>
+                  <div class="border border-t-0 border-slate-300 p-2 min-h-[54px]">
+                    <p id="prev-issuesRisks" class="text-[9px] text-slate-700 leading-snug whitespace-pre-line">—</p>
                   </div>
                 </div>
                 <div>
-                  <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+                  <div class="bg-slate-900 text-white text-[9.5px] font-bold uppercase tracking-wider px-2 py-1">
                     4.0 Next Period Work Plan &amp; Milestones
                   </div>
-                  <div class="border border-t-0 border-slate-300 p-2 min-h-[64px]">
-                    <p id="prev-nextSteps" class="text-[9.5px] text-slate-700 leading-relaxed whitespace-pre-line">—</p>
+                  <div class="border border-t-0 border-slate-300 p-2 min-h-[54px]">
+                    <p id="prev-nextSteps" class="text-[9px] text-slate-700 leading-snug whitespace-pre-line">—</p>
                   </div>
                 </div>
               </div>
 
               <!-- Section 6: Site Photo Documentation -->
-              <div class="mb-3.5 avoid-break">
-                <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 flex justify-between">
+              <div class="mb-2.5 avoid-break">
+                <div class="bg-slate-900 text-white text-[9.5px] font-bold uppercase tracking-wider px-2 py-1 flex justify-between">
                   <span>5.0 Site Photo Documentation</span>
-                  <span id="prev-photoCount" class="font-mono-code text-amber-400">0 / 6 Photos</span>
+                  <span id="prev-photoCount" class="font-mono-code text-amber-400">0 / 15 Photos</span>
                 </div>
-                <div id="prev-photosGrid" class="border border-t-0 border-slate-300 p-2 grid grid-cols-3 gap-2"></div>
+                <div id="prev-photosGrid" class="border border-t-0 border-slate-300 p-1.5 grid grid-cols-3 gap-2"></div>
               </div>
             </div>
 
-            <!-- SECTION 7: OFFICIAL SIGNATORIES & FOOTER -->
-                <div class="border border-slate-300 p-2.5 rounded">
-                  <p class="text-slate-500 font-extrabold uppercase text-[8.5px] tracking-wider mb-6">VERIFIED BY</p>
-                  <p id="prev-verifiedBy" class="font-extrabold text-slate-900 border-t border-slate-400 pt-1 uppercase">GODWIN TRISTAN P. VELASCO</p>
-                  <p id="prev-verifiedByRole" class="text-[8.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">CIVIL ENGINEER&#10;PRC NO. 0229444</p>
+            <!-- SECTION 7: COMPACT OFFICIAL SIGNATORIES & FOOTER -->
+            <div class="avoid-break pt-1.5">
+              <div class="grid grid-cols-3 gap-2 text-[8.5px] mb-2">
+                <div class="border border-slate-300 px-2 py-1.5 rounded">
+                  <p class="text-slate-500 font-extrabold uppercase text-[7.5px] tracking-wider mb-3.5">VERIFIED BY</p>
+                  <p id="prev-verifiedBy" class="font-extrabold text-[8.5px] text-slate-900 border-t border-slate-400 pt-1 uppercase leading-tight">GODWIN TRISTAN P. VELASCO</p>
+                  <p id="prev-verifiedByRole" class="text-[7.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">CIVIL ENGINEER&#10;PRC NO. 0229444</p>
                 </div>
-                <div class="border border-slate-300 p-2.5 rounded">
-                  <p class="text-slate-500 font-extrabold uppercase text-[8.5px] tracking-wider mb-6">APPROVED BY</p>
-                  <p id="prev-approvedBy" class="font-extrabold text-slate-900 border-t border-slate-400 pt-1 uppercase">CHRISTIAN A. VALEZA</p>
-                  <p id="prev-approvedByRole" class="text-[8.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION&#10;PRC NO. 0229445</p>
+                <div class="border border-slate-300 px-2 py-1.5 rounded">
+                  <p class="text-slate-500 font-extrabold uppercase text-[7.5px] tracking-wider mb-3.5">APPROVED BY</p>
+                  <p id="prev-approvedBy" class="font-extrabold text-[8.5px] text-slate-900 border-t border-slate-400 pt-1 uppercase leading-tight">CHRISTIAN A. VALEZA</p>
+                  <p id="prev-approvedByRole" class="text-[7.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">CIVIL ENGINEER&#10;PRC NO. 0229445</p>
                 </div>
               </div>
 
-              <div class="border-t-2 border-slate-900 pt-1.5 flex items-center justify-between text-[9.5px] text-slate-600">
-                <span class="font-extrabold text-slate-900">Generated From LEURS</span>
-                <span id="prev-timestamp" class="font-mono-code"></span>
+              <div class="border-t-2 border-slate-900 pt-1.5 flex items-center justify-between gap-2 text-[9px] text-slate-600">
+                <span id="prev-generatedFrom" class="font-extrabold text-slate-900">Generated from LEURS</span>
+                <span id="prev-timestamp" class="font-mono-code text-right">Generated: —</span>
               </div>
             </div>
 
@@ -757,6 +765,39 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- =========================================================================
+       SAMPLE PROGRESS REPORT REFERENCE MODAL (BASED ON TEMPLATES)
+       ========================================================================= -->
+  <div id="sample-report-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-amber-400"></i>
+          <div>
+            <h3 class="text-sm font-bold leading-none">Sample Progress Reports (Reference Templates)</h3>
+            <p class="text-[10.5px] text-slate-400 mt-0.5">Pick a sample Weekly or Monthly progress report to base your draft on</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSampleReportModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Sample Selector Tabs -->
+      <div class="bg-slate-100 border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2" id="sample-preset-tabs"></div>
+        <button type="button" onclick="applyActiveSampleToEditor()"
+          class="px-3.5 py-1.5 rounded-xl bg-[#163a5f] hover:bg-[#102c49] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+          <span>Use Sample as Base</span>
+        </button>
+      </div>
+
+      <!-- Sample Report Preview Body -->
+      <div id="sample-report-body" class="p-5 overflow-y-auto flex-1 space-y-4 text-xs"></div>
+    </div>
   </div>
 
   <!-- =========================================================================
@@ -799,14 +840,14 @@
 
     // Only sessionStorage is used for active login session persistence across tab refresh
     const SESSION_STORAGE_KEY = "leurs_active_cloud_session_v1";
-    const DEFAULT_TEAM_PASSCODE = "liwo2026";
-    const MAX_PHOTOS = 6;
+    const DEFAULT_TEAM_PASSCODE = "woli6202";
+    const MAX_PHOTOS = 15;
 
     // Authorized team quick-fill accounts (in-memory + cloud verified)
     const AUTHORIZED_TEAM = [
       {
         name: "Engr. Christian A. Valeza",
-        role: "CIVIL ENGINEER (PRC NO. 0229445)",
+        role: "CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION (PRC NO. 0229445)",
         email: "valezachristian0821@gmail.com"
       },
       {
@@ -816,10 +857,129 @@
       },
       {
         name: "LIWO Administrator",
-        role: "LIWO ENGINEERING CONSULTANCY",
+        role: "Admin",
         email: "liwoec@gmail.com"
       }
     ];
+
+    // Sample Progress Report templates users can base their draft on
+    const SAMPLE_PROGRESS_REPORTS = [
+      {
+        id: "weekly-structural",
+        label: "Sample Weekly Report (Substructure & Framing)",
+        cadence: "WEEKLY",
+        projectTitle: "2-Storey Residential & Commercial Building — Phase 1",
+        clientName: "LIWO Client Development Account",
+        location: "Brgy. Ayusan Sur, Vigan City, Ilocos Sur",
+        periodStart: "2026-11-16",
+        periodEnd: "2026-11-22",
+        workItems: [
+          {
+            description: "I. Earthworks, Substructure & Foundation Pile Caps",
+            weight: 25,
+            accomplishment: 100,
+            remarks: "Excavation, footing rebar & pile cap concrete pouring completed"
+          },
+          {
+            description: "II. Superstructure, Reinforced Concrete Frames (Columns, Beams & Slabs)",
+            weight: 35,
+            accomplishment: 65,
+            remarks: "Ground floor columns & suspended slab formwork ongoing"
+          },
+          {
+            description: "III. Architectural Masonry (CHB), Plastering & Waterproofing",
+            weight: 20,
+            accomplishment: 20,
+            remarks: "Perimeter CHB lay-out started at rear boundary"
+          },
+          {
+            description: "IV. MEPF Rough-in Works (Electrical, Sanitary, Fire Protection)",
+            weight: 20,
+            accomplishment: 25,
+            remarks: "Embedded PVC conduits & sanitary stub-outs installed"
+          }
+        ],
+        accomplishments: [
+          "- Completed 100% of substructure excavation, tie-beam reinforcement, and concrete pours.",
+          "- Erected ground-to-second-floor column cages and initiated slab shoring.",
+          "- Coordinated embedded electrical conduit and sanitary line layouts prior to slab casting."
+        ].join("\n"),
+        issuesRisks: [
+          "- Intermittent afternoon rain showers slowed haulage of backfill and aggregates.",
+          "- Mitigated by staging weather-sensitive rebar fabrication under covered work zones and scheduling concrete pours in morning windows."
+        ].join("\n"),
+        nextSteps: [
+          "- Complete second-floor slab rebar inspection and concrete pouring.",
+          "- Advance ground floor CHB masonry walls and verify sanitary slope tests.",
+          "- Deliver next batch of deformed steel bars and Portland cement."
+        ].join("\n"),
+        verifiedBy: "GODWIN TRISTAN P. VELASCO",
+        verifiedByRole: "CIVIL ENGINEER\nPRC NO. 0229444",
+        approvedBy: "CHRISTIAN A. VALEZA",
+        approvedByRole: "CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION\nPRC NO. 0229445"
+      },
+      {
+        id: "monthly-comprehensive",
+        label: "Sample Monthly Report (Multi-Phase Progress)",
+        cadence: "MONTHLY",
+        projectTitle: "Modern Commercial & Office Facility — Monthly Milestone",
+        clientName: "LIWO Project Owner",
+        location: "Bantay, Ilocos Sur",
+        periodStart: "2026-11-01",
+        periodEnd: "2026-11-30",
+        workItems: [
+          {
+            description: "I. Earthworks, Substructure & Foundation Pile Caps",
+            weight: 25,
+            accomplishment: 100,
+            remarks: "All foundation works inspected and signed off"
+          },
+          {
+            description: "II. Superstructure, Reinforced Concrete Frames (Columns, Beams & Slabs)",
+            weight: 35,
+            accomplishment: 85,
+            remarks: "Roof deck beam & slab curing in progress"
+          },
+          {
+            description: "III. Architectural Masonry (CHB), Plastering & Waterproofing",
+            weight: 20,
+            accomplishment: 55,
+            remarks: "1st & 2nd floor partition walls and waterproofing underway"
+          },
+          {
+            description: "IV. MEPF Rough-in Works (Electrical, Sanitary, Fire Protection)",
+            weight: 20,
+            accomplishment: 50,
+            remarks: "Main distribution panel rough-in and riser piping on schedule"
+          }
+        ],
+        accomplishments: [
+          "- Achieved major monthly milestone across substructure (100%) and structural framing (85%).",
+          "- Completed structural concrete cylinder test documentation and material quality logs.",
+          "- Progressed interior masonry partitions and wet-area waterproofing."
+        ].join("\n"),
+        issuesRisks: [
+          "- Slight lead-time variance on specialty waterproofing membrane.",
+          "- Mitigated by advancing dry-area CHB walling and MEPF rough-in sleeves while awaiting delivery."
+        ].join("\n"),
+        nextSteps: [
+          "- Strip roof slab shoring after 28-day curing verification.",
+          "- Begin interior scratch-coat plastering and electrical wire pulling.",
+          "- Conduct monthly client site walk-through and billing evaluation."
+        ].join("\n"),
+        verifiedBy: "GODWIN TRISTAN P. VELASCO",
+        verifiedByRole: "CIVIL ENGINEER\nPRC NO. 0229444",
+        approvedBy: "CHRISTIAN A. VALEZA",
+        approvedByRole: "CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION\nPRC NO. 0229445"
+      }
+    ];
+
+    function getLocalDateString(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
 
     // Pre-populated temporary work breakdown items (I - IV)
     function createInitialWorkItems() {
@@ -852,7 +1012,7 @@
     }
 
     function createInitialReportState() {
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getLocalDateString(new Date());
       const year = new Date().getFullYear();
       return {
         cadence: "WEEKLY",
@@ -882,9 +1042,11 @@
     // In-memory application state (NO localStorage used for reports or accounts)
     let activeSession = loadSessionFromSessionStorage();
     let selectedQuickEmail = "liwoec@gmail.com";
-    let sessionRegisteredUsers = []; // In-memory cache of accounts created in this session
+    let sessionRegisteredUsers = [];
     let cloudReportsCache = [];
+    let selectedSampleId = SAMPLE_PROGRESS_REPORTS[0].id;
     let reportState = createInitialReportState();
+    let lastGeneratedOrExportedAt = new Date();
 
     function loadSessionFromSessionStorage() {
       try {
@@ -1033,7 +1195,6 @@
       }
 
       try {
-        // 1. Check in-memory registered accounts in current session first
         const sessionUser = sessionRegisteredUsers.find(
           (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
         );
@@ -1048,7 +1209,6 @@
           return;
         }
 
-        // 2. Attempt cloud verifyLogin via APPS_SCRIPT_URL
         let cloudVerifiedUser = null;
         let cloudRejectedExplicitly = false;
 
@@ -1078,7 +1238,6 @@
           return;
         }
 
-        // 3. Authorized team / default passcode verification
         const teamMember = AUTHORIZED_TEAM.find((m) => m.email.toLowerCase() === email.toLowerCase());
         if (password === DEFAULT_TEAM_PASSCODE && (teamMember || !cloudRejectedExplicitly)) {
           const displayName = teamMember ? teamMember.name : email;
@@ -1189,6 +1348,9 @@
 
     function enterWorkspace(sessionObj) {
       saveSessionToSessionStorage(sessionObj);
+      lastGeneratedOrExportedAt = new Date();
+      reportState.reportDate = getLocalDateString(lastGeneratedOrExportedAt);
+
       const authGate = document.getElementById("auth-gate");
       const wsShell = document.getElementById("workspace-shell");
       if (authGate) authGate.classList.add("hidden");
@@ -1300,10 +1462,189 @@
     }
 
     // =========================================================================
+    // SAMPLE PROGRESS REPORT TAB / MODAL
+    // =========================================================================
+    function openSampleReportModal() {
+      const modal = document.getElementById("sample-report-modal");
+      if (modal) modal.classList.remove("hidden");
+      renderSampleReportModal();
+      refreshIcons();
+    }
+
+    function closeSampleReportModal() {
+      const modal = document.getElementById("sample-report-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function selectSamplePreset(sampleId) {
+      selectedSampleId = sampleId;
+      renderSampleReportModal();
+      refreshIcons();
+    }
+
+    function computeSampleWeighted(sample) {
+      const items = Array.isArray(sample.workItems) ? sample.workItems : [];
+      let totalWeight = 0;
+      let weightedSum = 0;
+      items.forEach((it) => {
+        const w = parseFloat(it.weight) || 0;
+        const a = parseFloat(it.accomplishment) || 0;
+        totalWeight += w;
+        weightedSum += (w * a) / 100;
+      });
+      const pct = totalWeight > 0 ? Number(((weightedSum / totalWeight) * 100).toFixed(2)) : 0;
+      return { totalWeight, pct };
+    }
+
+    function renderSampleReportModal() {
+      const tabsEl = document.getElementById("sample-preset-tabs");
+      const bodyEl = document.getElementById("sample-report-body");
+      if (!tabsEl || !bodyEl) return;
+
+      tabsEl.innerHTML = SAMPLE_PROGRESS_REPORTS.map((s) => {
+        const active = s.id === selectedSampleId;
+        return `
+          <button type="button" onclick="selectSamplePreset('${escapeAttr(s.id)}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              active
+                ? "bg-slate-900 text-amber-400 shadow-sm"
+                : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
+            }">
+            ${escapeHtml(s.label)}
+          </button>
+        `;
+      }).join("");
+
+      const sample = SAMPLE_PROGRESS_REPORTS.find((s) => s.id === selectedSampleId) || SAMPLE_PROGRESS_REPORTS[0];
+      const { totalWeight, pct } = computeSampleWeighted(sample);
+
+      bodyEl.innerHTML = `
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/60 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-400 font-mono-code text-[10px] font-bold uppercase">
+                ${escapeHtml(sample.cadence)} SAMPLE
+              </span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(sample.projectTitle)}</h4>
+              <p class="text-[11px] text-slate-600">
+                Client: <strong>${escapeHtml(sample.clientName)}</strong> • Location: <strong>${escapeHtml(sample.location)}</strong>
+              </p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] font-bold uppercase text-slate-500">Sample Period</p>
+              <p class="font-mono-code text-xs font-bold text-slate-800">${escapeHtml(sample.periodStart)} to ${escapeHtml(sample.periodEnd)}</p>
+              <p class="font-mono-code text-xs font-extrabold text-emerald-800 mt-0.5">Weighted Progress: ${pct.toFixed(2)}%</p>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-700 mb-1.5">
+              <span>Work Accomplishment &amp; Progress Breakdown</span>
+              <span class="font-mono-code text-slate-600">Total Weight: ${totalWeight.toFixed(1)}%</span>
+            </div>
+            <div class="overflow-x-auto border border-slate-300 rounded-xl bg-white">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-left">
+                    <th class="px-3 py-2 font-bold">Work Item</th>
+                    <th class="px-2.5 py-2 font-bold text-center w-20">Weight %</th>
+                    <th class="px-2.5 py-2 font-bold text-center w-24">Current %</th>
+                    <th class="px-3 py-2 font-bold">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${sample.workItems.map((it) => `
+                    <tr class="border-t border-slate-200">
+                      <td class="px-3 py-2 font-semibold text-slate-900">${escapeHtml(it.description)}</td>
+                      <td class="px-2.5 py-2 text-center font-mono-code text-slate-700">${Number(it.weight || 0).toFixed(1)}%</td>
+                      <td class="px-2.5 py-2 text-center font-mono-code font-bold text-emerald-800">${Number(it.accomplishment || 0).toFixed(1)}%</td>
+                      <td class="px-3 py-2 text-slate-600">${escapeHtml(it.remarks || "—")}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">Key Accomplishments</p>
+              <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(sample.accomplishments)}</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">Issues, Risks &amp; Mitigation</p>
+              <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(sample.issuesRisks)}</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">Next Period Work Plan</p>
+              <p class="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(sample.nextSteps)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyActiveSampleToEditor() {
+      const sample = SAMPLE_PROGRESS_REPORTS.find((s) => s.id === selectedSampleId) || SAMPLE_PROGRESS_REPORTS[0];
+      if (!sample) return;
+
+      const now = new Date();
+      const year = now.getFullYear();
+      const cadence = sample.cadence === "MONTHLY" ? "MONTHLY" : "WEEKLY";
+
+      reportState.cadence = cadence;
+      reportState.reportNo = cadence === "WEEKLY"
+        ? `LEURS-W-${year}-${String(reportState.weeklySeq).padStart(3, "0")}`
+        : `LEURS-M-${year}-${String(reportState.monthlySeq).padStart(3, "0")}`;
+      reportState.reportDate = getLocalDateString(now);
+      reportState.projectTitle = sample.projectTitle;
+      reportState.clientName = sample.clientName;
+      reportState.location = sample.location;
+      reportState.periodStart = sample.periodStart;
+      reportState.periodEnd = sample.periodEnd;
+      reportState.manualOverallProgress = false;
+      reportState.workItems = sample.workItems.map((it) => ({
+        description: it.description,
+        weight: Number(it.weight) || 0,
+        accomplishment: Number(it.accomplishment) || 0,
+        remarks: it.remarks || ""
+      }));
+      reportState.accomplishments = sample.accomplishments;
+      reportState.issuesRisks = sample.issuesRisks;
+      reportState.nextSteps = sample.nextSteps;
+      reportState.preparedBy = sample.preparedBy;
+      reportState.preparedByRole = sample.preparedByRole;
+      reportState.verifiedBy = sample.verifiedBy;
+      reportState.verifiedByRole = sample.verifiedByRole;
+      reportState.approvedBy = sample.approvedBy;
+      reportState.approvedByRole = sample.approvedByRole;
+
+      stampCurrentCreationOrExportDate(now);
+      syncFormInputsFromState();
+      renderWorkBreakdownEditor();
+      renderPhotosEditor();
+      renderA4Preview();
+      closeSampleReportModal();
+      showToast(`Applied "${sample.label}" as your report base.`);
+    }
+
+    // =========================================================================
     // WORKSPACE FORM STATE & CADENCE SWITCHING (ZERO AUTO-CLEARING)
     // =========================================================================
+    function stampCurrentCreationOrExportDate(nowDate = new Date()) {
+      lastGeneratedOrExportedAt = nowDate;
+      reportState.reportDate = getLocalDateString(nowDate);
+      const dateInp = document.getElementById("inp-reportDate");
+      if (dateInp && document.activeElement !== dateInp) {
+        dateInp.value = reportState.reportDate;
+      }
+    }
+
     function updateField(key, value) {
       reportState[key] = value;
+      if (key !== "reportDate") {
+        stampCurrentCreationOrExportDate(new Date());
+      }
       renderA4Preview();
     }
 
@@ -1315,6 +1656,7 @@
       } else {
         reportState.reportNo = `LEURS-M-${year}-${String(reportState.monthlySeq).padStart(3, "0")}`;
       }
+      stampCurrentCreationOrExportDate(new Date());
       syncFormInputsFromState();
       renderA4Preview();
     }
@@ -1328,10 +1670,22 @@
         reportState.monthlySeq += 1;
         reportState.reportNo = `LEURS-M-${year}-${String(reportState.monthlySeq).padStart(3, "0")}`;
       }
+      stampCurrentCreationOrExportDate(new Date());
       syncFormInputsFromState();
       renderA4Preview();
       showToast(`Generated Control No.: ${reportState.reportNo}`);
     }
+
+    function triggerExportOrPrint() {
+      stampCurrentCreationOrExportDate(new Date());
+      renderA4Preview();
+      window.print();
+    }
+
+    window.addEventListener("beforeprint", () => {
+      stampCurrentCreationOrExportDate(new Date());
+      renderA4Preview();
+    });
 
     function computeWeightedProgress() {
       const items = Array.isArray(reportState.workItems) ? reportState.workItems : [];
@@ -1671,12 +2025,18 @@
     // =========================================================================
     function renderA4Preview() {
       const isWeekly = reportState.cadence !== "MONTHLY";
+      const cadenceLabel = isWeekly ? "WEEKLY" : "MONTHLY";
+      const activeDateIso = reportState.reportDate || getLocalDateString(lastGeneratedOrExportedAt);
+
       setText("prev-docTitle", isWeekly
         ? "WEEKLY CONSTRUCTION PROGRESS REPORT"
         : "MONTHLY CONSTRUCTION PROGRESS REPORT");
-      setText("prev-cadencePill", isWeekly ? "WEEKLY" : "MONTHLY");
+      setText("prev-docSubtitle", isWeekly
+        ? "Generated from LEURS • Weekly Progress Report"
+        : "Generated from LEURS • Monthly Progress Report");
+      setText("prev-cadencePill", cadenceLabel);
       setText("prev-reportNo", reportState.reportNo || "—");
-      setText("prev-reportDate", reportState.reportDate ? `Date: ${reportState.reportDate}` : "Date: —");
+      setText("prev-reportDate", `Date: ${activeDateIso}`);
 
       const periodStr = (reportState.periodStart || reportState.periodEnd)
         ? `${reportState.periodStart || "—"} to ${reportState.periodEnd || "—"}`
@@ -1699,10 +2059,10 @@
         tbody.innerHTML = reportState.workItems.length
           ? reportState.workItems.map((it) => `
               <tr>
-                <td class="border border-slate-300 px-2 py-1 font-semibold text-slate-900">${escapeHtml(it.description || "—")}</td>
-                <td class="border border-slate-300 px-2 py-1 text-center font-mono-code text-slate-700">${(parseFloat(it.weight) || 0).toFixed(1)}%</td>
-                <td class="border border-slate-300 px-2 py-1 text-center font-mono-code font-bold text-emerald-800">${(parseFloat(it.accomplishment) || 0).toFixed(1)}%</td>
-                <td class="border border-slate-300 px-2 py-1 text-slate-700">${escapeHtml(it.remarks || "—")}</td>
+                <td class="border border-slate-300 px-1.5 py-1 font-semibold text-slate-900">${escapeHtml(it.description || "—")}</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center font-mono-code text-slate-700">${(parseFloat(it.weight) || 0).toFixed(1)}%</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center font-mono-code font-bold text-emerald-800">${(parseFloat(it.accomplishment) || 0).toFixed(1)}%</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-slate-700">${escapeHtml(it.remarks || "—")}</td>
               </tr>
             `).join("")
           : `<tr><td colspan="4" class="border border-slate-300 px-2 py-2 text-center text-slate-400">No work items listed</td></tr>`;
@@ -1719,13 +2079,13 @@
         photosGrid.innerHTML = photos.length
           ? photos.map((ph, idx) => `
               <div class="border border-slate-200 rounded overflow-hidden bg-slate-50 avoid-break">
-                <img src="${escapeAttr(ph.base64)}" alt="Photo ${idx + 1}" class="w-full h-24 object-cover" />
-                <div class="p-1.5">
-                  <p class="text-[9px] font-bold text-slate-900 leading-tight">Fig ${idx + 1}: ${escapeHtml(ph.caption || "Site Photo")}</p>
+                <img src="${escapeAttr(ph.base64)}" alt="Photo ${idx + 1}" class="w-full h-20 object-cover" />
+                <div class="p-1">
+                  <p class="text-[8.5px] font-bold text-slate-900 leading-tight">Fig ${idx + 1}: ${escapeHtml(ph.caption || "Site Photo")}</p>
                 </div>
               </div>
             `).join("")
-          : `<div class="col-span-3 py-3 text-center text-[10px] text-slate-400 italic">No site photos attached.</div>`;
+          : `<div class="col-span-3 py-2 text-center text-[9px] text-slate-400 italic">No site photos attached.</div>`;
       }
 
       setText("prev-preparedBy", reportState.preparedBy || "—");
@@ -1734,7 +2094,8 @@
       setText("prev-verifiedByRole", reportState.verifiedByRole || "");
       setText("prev-approvedBy", reportState.approvedBy || "—");
       setText("prev-approvedByRole", reportState.approvedByRole || "");
-      setText("prev-timestamp", `Generated: ${new Date().toLocaleString()}`);
+      setText("prev-generatedFrom", `Generated from LEURS (${cadenceLabel})`);
+      setText("prev-timestamp", `Generated: ${lastGeneratedOrExportedAt.toLocaleString()}`);
 
       scaleA4Preview();
     }
@@ -1782,6 +2143,9 @@
     // CLOUD PAYLOAD BUILDER, SAVE DRAFT, SUBMIT & EMAIL, AND LOAD CLOUD REPORTS
     // =========================================================================
     function buildCloudReportPayload() {
+      stampCurrentCreationOrExportDate(new Date());
+      renderA4Preview();
+
       const { weightedPct } = computeWeightedProgress();
       const overallPct = reportState.manualOverallProgress
         ? (parseFloat(reportState.overallProgress) || 0)
