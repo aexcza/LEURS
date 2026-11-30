@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEURS — LIWO Engineering Unified Reporting System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       BASE TYPOGRAPHY & WORKSPACE LAYOUT
+       ========================================================================= */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* =========================================================================
+       LIVE A4 PAPER PREVIEW & DYNAMIC SCALING
+       ========================================================================= */
+    .a4-scale-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: hidden;
+    }
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+      border: 1px solid #cbd5e1;
+      padding: 13mm 15mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: top center;
+      transition: transform 0.15s ease-out;
+    }
+
+    /* =========================================================================
+       CRISP A4 PORTRAIT PRINT STYLING
+       ========================================================================= */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #preview-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+        background: #ffffff !important;
+      }
+      .a4-scale-container {
+        display: block !important;
+        height: auto !important;
+      }
+      .a4-sheet {
+        transform: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 277mm !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      thead {
+        display: table-header-group;
+      }
+      tr, .avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================================
+       TOP APPLICATION HEADER & ACTION BAR
+       ========================================================================= -->
+  <header class="no-print bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1680px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-lg tracking-tighter shadow-inner border border-amber-300">
+          LE
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none">
+              LEURS — LIWO ENGINEERING UNIFIED REPORTING SYSTEM
+            </h1>
+          </div>
+          <p class="text-[11px] text-amber-400 font-semibold tracking-wide mt-0.5">
+            LIWO Engineering Consultancy • Construction Progress &amp; Executive Reporting
+          </p>
+        </div>
+      </div>
+
+      <!-- Dual Report Mode Toggle -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-slate-800 p-1 rounded-xl flex items-center border border-slate-700">
+          <button id="btn-mode-weekly" onclick="setReportMode('weekly')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition">
+            Weekly Construction Progress Report
+          </button>
+          <button id="btn-mode-monthly" onclick="setReportMode('monthly')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+            Monthly Executive Progress Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud & Print Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openAppsScriptModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <i data-lucide="code-2" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Apps Script &amp; Cloud</span>
+        </button>
+
+        <button onclick="syncAndSaveToCloud()" id="btn-sync-cloud" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+          <span>Sync &amp; Save to Google Sheets / Drive</span>
+        </button>
+
+        <button onclick="sendReportEmailNow()" id="btn-send-email" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <span>Send Report Email Now</span>
+        </button>
+
+        <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Print / A4 PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================================
+       SPLIT WORKSPACE: LEFT EDITOR PANEL & RIGHT LIVE A4 REPORT PREVIEW
+       ========================================================================= -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto grid grid-cols-1 xl:grid-cols-12">
+
+    <!-- LEFT EDITOR PANEL -->
+    <section class="no-print xl:col-span-6 bg-slate-50 border-r border-slate-200 xl:h-[calc(100vh-61px)] xl:overflow-y-auto p-4 sm:p-6 space-y-5">
+
+      <!-- Quick Utility Strip -->
+      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Auto-Save Active</span>
+          <span class="text-slate-500">Sender: <strong class="font-mono-code text-slate-700">liwoec@gmail.com</strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportJsonFile()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON
+          </button>
+          <label class="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
+            <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="resetSampleData()" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Sample
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. CONTROL NUMBERING, PROJECT & CLIENT METADATA -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">1</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider">Control Numbering, Project &amp; Client Metadata</h2>
+          </div>
+          <button type="button" onclick="regenerateControlNo()" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+            ↻ Next Control No.
+          </button>
+        </div>
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Report Control No.</label>
+            <input type="text" id="inp-controlNo" oninput="updateField('controlNo', this.value)"
+              class="w-full px-3 py-2 text-xs font-mono-code font-bold border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Contract Amount</label>
+            <input type="text" id="inp-contractAmount" oninput="updateField('contractAmount', this.value)"
+              placeholder="e.g., PHP 148,500,000.00"
+              class="w-full px-3 py-2 text-xs font-mono-code border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Project Title</label>
+            <input type="text" id="inp-projectTitle" oninput="updateField('projectTitle', this.value)"
+              class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Client / Owner</label>
+            <input type="text" id="inp-client" oninput="updateField('client', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Project Location</label>
+            <input type="text" id="inp-location" oninput="updateField('location', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Contractor / Consultancy</label>
+            <input type="text" id="inp-contractor" oninput="updateField('contractor', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Contract Duration / Schedule Variance</label>
+            <input type="text" id="inp-scheduleStatus" oninput="updateField('scheduleStatus', this.value)"
+              placeholder="e.g., 365 CD • +3 Days Ahead"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Reporting Period Start</label>
+            <input type="date" id="inp-periodStart" onchange="updateField('periodStart', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Reporting Period End</label>
+            <input type="date" id="inp-periodEnd" onchange="updateField('periodEnd', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+
+          <!-- Three-Column Signatory Inputs -->
+          <div class="sm:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Prepared By</span>
+              <input type="text" id="inp-preparedBy" oninput="updateField('preparedBy', this.value)"
+                placeholder="Name"
+                class="w-full px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded bg-white outline-none focus:border-amber-500" />
+              <textarea rows="2" id="inp-preparedByRole" oninput="updateField('preparedByRole', this.value)"
+                placeholder="Designation / Role"
+                class="w-full px-2.5 py-1 text-[11px] border border-slate-300 rounded bg-white outline-none focus:border-amber-500"></textarea>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Verified By</span>
+              <input type="text" id="inp-verifiedBy" oninput="updateField('verifiedBy', this.value)"
+                placeholder="Name"
+                class="w-full px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded bg-white outline-none focus:border-amber-500" />
+              <textarea rows="2" id="inp-verifiedByRole" oninput="updateField('verifiedByRole', this.value)"
+                placeholder="Designation / PRC No."
+                class="w-full px-2.5 py-1 text-[11px] border border-slate-300 rounded bg-white outline-none focus:border-amber-500"></textarea>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Approved By</span>
+              <input type="text" id="inp-approvedBy" oninput="updateField('approvedBy', this.value)"
+                placeholder="Name"
+                class="w-full px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded bg-white outline-none focus:border-amber-500" />
+              <textarea rows="2" id="inp-approvedByRole" oninput="updateField('approvedByRole', this.value)"
+                placeholder="Designation / PRC No."
+                class="w-full px-2.5 py-1 text-[11px] border border-slate-300 rounded bg-white outline-none focus:border-amber-500"></textarea>
+            </div>
+          </div>
+
+          <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <span class="text-[11px] text-slate-500 font-medium">Auto-Set Reporting Period Dates:</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="autoSetPeriodDates('weekly')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Current Week</button>
+              <button type="button" onclick="autoSetPeriodDates('monthly')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Current Month</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. DYNAMIC WORK ACCOMPLISHMENT & PROGRESS BREAKDOWN TABLE -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">2</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider">Work Accomplishment &amp; Progress Breakdown</h2>
+          </div>
+          <button type="button" onclick="addWorkItem()" class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
+          </button>
+        </div>
+
+        <!-- Automatic Weighted KPI Summary Strip -->
+        <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Previous Prog.</p>
+            <p id="kpi-edit-prev" class="text-sm font-extrabold font-mono-code text-slate-800">0.00%</p>
+          </div>
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Current Period</p>
+            <p id="kpi-edit-curr" class="text-sm font-extrabold font-mono-code text-sky-700">+0.00%</p>
+          </div>
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Cumulative Prog.</p>
+            <p id="kpi-edit-cum" class="text-sm font-extrabold font-mono-code text-emerald-700">0.00%</p>
+          </div>
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Weight</p>
+            <p id="kpi-edit-weight" class="text-sm font-extrabold font-mono-code text-amber-700">100.0%</p>
+          </div>
+        </div>
+
+        <div class="p-4 space-y-2.5" id="work-items-editor"></div>
+      </div>
+
+      <!-- 3. MANPOWER, EQUIPMENT & WEATHER LOG -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center gap-2">
+          <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">3</span>
+          <h2 class="text-xs font-bold uppercase tracking-wider">Manpower, Equipment &amp; Weather Log</h2>
+        </div>
+        <div class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Site Engineer / Foreman</label>
+            <input type="number" min="0" id="inp-mpEngineer" oninput="updateField('mpEngineer', this.value)"
+              class="w-full px-3 py-2 text-xs font-mono-code border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Skilled Workers</label>
+            <input type="number" min="0" id="inp-mpSkilled" oninput="updateField('mpSkilled', this.value)"
+              class="w-full px-3 py-2 text-xs font-mono-code border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Unskilled Laborers</label>
+            <input type="number" min="0" id="inp-mpUnskilled" oninput="updateField('mpUnskilled', this.value)"
+              class="w-full px-3 py-2 text-xs font-mono-code border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Active Heavy Equipment</label>
+            <input type="text" id="inp-equipment" oninput="updateField('equipment', this.value)"
+              placeholder="e.g., 1x Tower Crane, 1x Concrete Pump, 2x Transit Mixers, 1x Backhoe"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Weather Condition Summary</label>
+            <input type="text" id="inp-weather" oninput="updateField('weather', this.value)"
+              placeholder="e.g., 5 Fair Days, 1 Rainy Afternoon (2 hrs delay)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. EXECUTIVE NARRATIVE, ISSUES, RISKS & NEXT PERIOD ACTION PLAN -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center gap-2">
+          <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">4</span>
+          <h2 class="text-xs font-bold uppercase tracking-wider">Executive Highlights, Issues, Risks &amp; Next Period Action Plan</h2>
+        </div>
+        <div class="p-4 space-y-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Executive Summary &amp; Key Accomplishments</label>
+            <textarea rows="3" id="inp-execSummary" oninput="updateField('execSummary', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Issues, Risks &amp; Bottlenecks</label>
+            <textarea rows="2" id="inp-issuesRisks" oninput="updateField('issuesRisks', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+          </div>
+          <div>
+            <label id="lbl-actionPlan" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Next Week Action Plan &amp; Target Milestones</label>
+            <textarea rows="3" id="inp-actionPlan" oninput="updateField('actionPlan', this.value)"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. SITE PHOTO DOCUMENTATION & GOOGLE DRIVE PHOTO GALLERY -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">5</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider">Site Photo Documentation &amp; Drive Photo Gallery</h2>
+          </div>
+          <button type="button" onclick="fetchDrivePhotos()" id="btn-fetch-drive-photos" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="folder-search" class="w-3.5 h-3.5"></i> Browse Drive Photos
+          </button>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <!-- Drag & Drop / Multi-File Upload Zone -->
+          <div id="photo-dropzone"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handlePhotoDrop(event)"
+            onclick="document.getElementById('photo-file-input').click()"
+            class="border-2 border-dashed border-slate-300 hover:border-amber-500 hover:bg-amber-50/40 rounded-xl p-5 text-center cursor-pointer transition">
+            <input type="file" id="photo-file-input" accept="image/*" multiple onchange="handlePhotoFiles(event.target.files)" class="hidden" />
+            <div class="w-10 h-10 rounded-full bg-slate-900 text-amber-400 mx-auto flex items-center justify-center mb-2">
+              <i data-lucide="image-plus" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-bold text-slate-800">Drag &amp; Drop Site Photos Here or Click to Select Multiple Images</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Automatic client-side canvas compression for fast Google Drive upload &amp; crisp A4 printing</p>
+          </div>
+
+          <!-- Google Drive Saved Photos Drawer (Hidden until loaded) -->
+          <div id="drive-gallery-drawer" class="hidden border border-sky-200 bg-sky-50/70 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-950 flex items-center gap-1.5">
+                <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-sky-600"></i>
+                Google Drive Saved Photos (Click to Attach to Report)
+              </span>
+              <button type="button" onclick="document.getElementById('drive-gallery-drawer').classList.add('hidden')" class="text-slate-500 hover:text-slate-800">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="drive-photos-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- Attached Report Photos Editor Grid -->
+          <div id="attached-photos-editor" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- 6. GOOGLE APPS SCRIPT BACKEND INTEGRATION PANEL -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">6</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider">Google Apps Script Backend &amp; Email Dispatch</h2>
+          </div>
+          <span class="text-[10px] font-mono-code text-emerald-300">liwoec@gmail.com</span>
+        </div>
+        <div class="p-4 space-y-3 text-xs">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Deployed Google Apps Script Web App URL</label>
+            <div class="flex gap-2">
+              <input type="url" id="inp-webAppUrl" oninput="saveWebAppUrl(this.value)"
+                placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                class="flex-1 px-3 py-2 text-xs font-mono-code border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none" />
+              <button type="button" onclick="openAppsScriptModal()" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs shrink-0 transition">
+                View Code.gs
+              </button>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+            <p><strong>Sender Account:</strong> <span class="font-mono-code text-slate-800">liwoec@gmail.com</span></p>
+            <p><strong>Recipients:</strong> <span class="font-mono-code text-slate-800">valeza.christian@gmail.com, godwintristanvelasco@gmail.com, danaalthearabo@gmail.com</span></p>
+            <p><strong>Phone Push / Email Subject:</strong> <span id="active-greeting-preview" class="font-mono-code font-bold text-emerald-700">WAZZUP, ENGR! 📎 YOUR WEEKLY REPORT IS HERE!</span></p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT LIVE A4 REPORT PREVIEW PANEL -->
+    <section id="preview-wrapper" class="xl:col-span-6 bg-slate-300/75 xl:h-[calc(100vh-61px)] xl:overflow-y-auto p-4 sm:p-6">
+      <div class="a4-scale-container" id="a4-scale-container">
+        <div class="a4-sheet" id="a4-sheet">
+
+          <!-- TOP DOCUMENT BODY -->
+          <div>
+            <!-- Official Engineering Header -->
+            <div class="border-b-2 border-slate-900 pb-3 mb-3.5 flex items-start justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-slate-900 text-amber-400 font-extrabold flex flex-col items-center justify-center leading-none border-2 border-amber-500 shrink-0">
+                  <span class="text-base tracking-tighter">LE</span>
+                  <span class="text-[8px] tracking-widest text-white mt-0.5">LIWO</span>
+                </div>
+                <div>
+                  <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">LIWO ENGINEERING CONSULTANCY</p>
+                  <h1 id="prev-docTitle" class="text-[17px] font-extrabold text-slate-900 tracking-tight leading-tight uppercase">
+                    WEEKLY CONSTRUCTION PROGRESS REPORT
+                  </h1>
+                  <p class="text-[10px] text-slate-500 font-medium">
+                    LEURS — LIWO Engineering Unified Reporting System
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span id="prev-modePill" class="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-amber-400 font-mono-code text-[10px] font-bold uppercase">
+                  WEEKLY REPORT
+                </span>
+                <p id="prev-controlNo" class="font-mono-code text-xs font-extrabold text-slate-900 mt-1">LEURS-WK-2026-001</p>
+                <p id="prev-periodRange" class="text-[10px] text-slate-600 font-semibold mt-0.5">—</p>
+              </div>
+            </div>
+
+            <!-- Project & Client Metadata Table -->
+            <table class="w-full text-[10.5px] border-collapse border border-slate-300 mb-3.5">
+              <tbody>
+                <tr>
+                  <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300 w-32">PROJECT TITLE</td>
+                  <td id="prev-projectTitle" class="px-2.5 py-1.5 border border-slate-300 font-bold text-slate-900" colspan="3">—</td>
+                </tr>
+                <tr>
+                  <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300">CLIENT / OWNER</td>
+                  <td id="prev-client" class="px-2.5 py-1.5 border border-slate-300 text-slate-800">—</td>
+                  <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300 w-32">CONTRACT AMOUNT</td>
+                  <td id="prev-contractAmount" class="px-2.5 py-1.5 border border-slate-300 font-mono-code font-semibold text-slate-900">—</td>
+                </tr>
+                <tr>
+                  <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300">LOCATION</td>
+                  <td id="prev-location" class="px-2.5 py-1.5 border border-slate-300 text-slate-800">—</td>
+                  <td class="bg-slate-100 font-bold text-slate-700 px-2.5 py-1.5 border border-slate-300">CONTRACTOR</td>
+                  <td id="prev-contractor" class="px-2.5 py-1.5 border border-slate-300 text-slate-800">—</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Executive Summary KPI Cards -->
+            <div class="grid grid-cols-4 gap-2.5 mb-3.5 avoid-break">
+              <div class="border border-slate-300 rounded-lg p-2 bg-slate-50">
+                <p class="text-[9px] font-bold uppercase text-slate-500">Previous Progress</p>
+                <p id="prev-kpiPrev" class="text-sm font-extrabold font-mono-code text-slate-900 mt-0.5">0.00%</p>
+              </div>
+              <div class="border border-slate-300 rounded-lg p-2 bg-sky-50/70">
+                <p class="text-[9px] font-bold uppercase text-sky-800">Current Period Accomp.</p>
+                <p id="prev-kpiCurr" class="text-sm font-extrabold font-mono-code text-sky-800 mt-0.5">+0.00%</p>
+              </div>
+              <div class="border border-slate-300 rounded-lg p-2 bg-emerald-50/80">
+                <p class="text-[9px] font-bold uppercase text-emerald-800">Cumulative Progress</p>
+                <p id="prev-kpiCum" class="text-sm font-extrabold font-mono-code text-emerald-800 mt-0.5">0.00%</p>
+              </div>
+              <div class="border border-slate-300 rounded-lg p-2 bg-amber-50/80">
+                <p class="text-[9px] font-bold uppercase text-amber-900">Duration / Variance</p>
+                <p id="prev-kpiSched" class="text-[11px] font-extrabold text-amber-900 mt-1 leading-tight">—</p>
+              </div>
+            </div>
+
+            <!-- Section 1: Executive Summary -->
+            <div class="mb-3.5 avoid-break">
+              <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+                1.0 Executive Summary &amp; Key Accomplishments
+              </div>
+              <div class="border border-t-0 border-slate-300 p-2.5">
+                <p id="prev-execSummary" class="text-[10.5px] text-slate-700 leading-relaxed whitespace-pre-line">—</p>
+              </div>
+            </div>
+
+            <!-- Section 2: Work Accomplishment & Progress Breakdown Table -->
+            <div class="mb-3.5">
+              <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+                2.0 Work Accomplishment &amp; Progress Breakdown
+              </div>
+              <table class="w-full text-[9.5px] border-collapse border border-t-0 border-slate-300">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 font-bold">
+                    <th class="border border-slate-300 px-2 py-1 text-center w-14">Item No.</th>
+                    <th class="border border-slate-300 px-2 py-1 text-left">Scope of Work / Activity Description</th>
+                    <th class="border border-slate-300 px-2 py-1 text-center w-14">Wt. %</th>
+                    <th class="border border-slate-300 px-2 py-1 text-center w-14">Prev %</th>
+                    <th class="border border-slate-300 px-2 py-1 text-center w-14">Curr %</th>
+                    <th class="border border-slate-300 px-2 py-1 text-center w-14">Cum. %</th>
+                    <th class="border border-slate-300 px-2 py-1 text-center w-20">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="prev-workTbody"></tbody>
+                <tfoot id="prev-workTfoot"></tfoot>
+              </table>
+            </div>
+
+            <!-- Section 3: Manpower, Equipment & Weather Log -->
+            <div class="mb-3.5 avoid-break">
+              <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 flex justify-between">
+                <span>3.0 Manpower, Equipment &amp; Weather Log</span>
+                <span id="prev-mpTotalBadge" class="font-mono-code text-amber-400">Total Manpower: 0</span>
+              </div>
+              <table class="w-full text-[10px] border-collapse border border-t-0 border-slate-300">
+                <tbody>
+                  <tr>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300 w-36">Site Engr. / Foreman</td>
+                    <td id="prev-mpEngineer" class="px-2 py-1 border border-slate-300 font-mono-code font-bold text-center w-16">0</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300 w-32">Skilled Workers</td>
+                    <td id="prev-mpSkilled" class="px-2 py-1 border border-slate-300 font-mono-code font-bold text-center w-16">0</td>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300 w-32">Unskilled Labor</td>
+                    <td id="prev-mpUnskilled" class="px-2 py-1 border border-slate-300 font-mono-code font-bold text-center w-16">0</td>
+                  </tr>
+                  <tr>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300">Heavy Equipment</td>
+                    <td id="prev-equipment" class="px-2 py-1 border border-slate-300 text-slate-800" colspan="5">—</td>
+                  </tr>
+                  <tr>
+                    <td class="bg-slate-100 font-bold text-slate-700 px-2 py-1 border border-slate-300">Weather Summary</td>
+                    <td id="prev-weather" class="px-2 py-1 border border-slate-300 text-slate-800" colspan="5">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Section 4: Issues, Risks & Next Period Action Plan -->
+            <div class="grid grid-cols-2 gap-3 mb-3.5 avoid-break">
+              <div>
+                <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+                  4.0 Issues, Risks &amp; Bottlenecks
+                </div>
+                <div class="border border-t-0 border-slate-300 p-2 min-h-[64px]">
+                  <p id="prev-issuesRisks" class="text-[10px] text-slate-700 leading-relaxed whitespace-pre-line">—</p>
+                </div>
+              </div>
+              <div>
+                <div id="prev-actionPlanHeader" class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1">
+                  5.0 Next Week Action Plan
+                </div>
+                <div class="border border-t-0 border-slate-300 p-2 min-h-[64px]">
+                  <p id="prev-actionPlan" class="text-[10px] text-slate-700 leading-relaxed whitespace-pre-line">—</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 5/6: Site Photo Documentation -->
+            <div class="mb-3.5 avoid-break">
+              <div class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 flex justify-between">
+                <span>6.0 Site Photo Documentation</span>
+                <span id="prev-photoCount" class="font-mono-code text-amber-400">0 Photo(s)</span>
+              </div>
+              <div id="prev-photosGrid" class="border border-t-0 border-slate-300 p-2 grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- BOTTOM SIGNATORIES & OFFICIAL FOOTER -->
+          <div class="avoid-break pt-2">
+            <div class="grid grid-cols-3 gap-3 text-[9.5px] mb-3">
+              <div class="border border-slate-300 p-2.5 rounded">
+                <p class="text-slate-500 font-extrabold uppercase text-[8.5px] tracking-wider mb-6">PREPARED BY</p>
+                <p id="prev-preparedBy" class="font-extrabold text-slate-900 border-t border-slate-400 pt-1 uppercase">DANA ALTHEA R. RABO</p>
+                <p id="prev-preparedByRole" class="text-[8.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">MANAGEMENT INFORMATION SYSTEMS
+ANALYST</p>
+              </div>
+              <div class="border border-slate-300 p-2.5 rounded">
+                <p class="text-slate-500 font-extrabold uppercase text-[8.5px] tracking-wider mb-6">VERIFIED BY</p>
+                <p id="prev-verifiedBy" class="font-extrabold text-slate-900 border-t border-slate-400 pt-1 uppercase">GODWIN TRISTAN P. VELASCO</p>
+                <p id="prev-verifiedByRole" class="text-[8.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">CIVIL ENGINEER
+PRC NO. 0229444</p>
+              </div>
+              <div class="border border-slate-300 p-2.5 rounded">
+                <p class="text-slate-500 font-extrabold uppercase text-[8.5px] tracking-wider mb-6">APPROVED BY</p>
+                <p id="prev-approvedBy" class="font-extrabold text-slate-900 border-t border-slate-400 pt-1 uppercase">CHRISTIAN A. VALEZA</p>
+                <p id="prev-approvedByRole" class="text-[8.5px] font-semibold text-slate-600 whitespace-pre-line leading-tight mt-0.5">CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION
+PRC NO. 0229445</p>
+              </div>
+            </div>
+
+            <div class="border-t-2 border-slate-900 pt-1.5 flex items-center justify-between text-[9.5px] text-slate-600">
+              <span class="font-extrabold text-slate-900">Generated From LEURS</span>
+              <span id="prev-timestamp" class="font-mono-code">LIWO Engineering Unified Reporting System</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       MODAL: GOOGLE APPS SCRIPT (Code.gs) & CONFIGURATION
+       ========================================================================= -->
+  <div id="apps-script-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="terminal" class="w-5 h-5 text-amber-400"></i>
+          <div>
+            <h3 class="text-sm font-bold">Google Apps Script Integration (<span class="font-mono-code text-amber-300">Code.gs</span>)</h3>
+            <p class="text-[11px] text-slate-400">Sender: liwoec@gmail.com • Recipients: valeza.christian@gmail.com, godwintristanvelasco@gmail.com, danaalthearabo@gmail.com</p>
+          </div>
+        </div>
+        <button onclick="closeAppsScriptModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-1">
+          <p class="font-bold">Email Subject &amp; Phone Push Notification Preview (Outside HTML Report Body):</p>
+          <p class="font-mono-code text-[11px]">• Weekly Subject: <strong>WAZZUP, ENGR! 📎 YOUR WEEKLY REPORT IS HERE!</strong></p>
+          <p class="font-mono-code text-[11px]">• Monthly Subject: <strong>WAZZUP, ENGR! 📎 YOUR MONTHLY REPORT IS HERE!</strong></p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 uppercase mb-1">Google Apps Script Web App URL</label>
+          <input type="url" id="modal-webAppUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            class="w-full px-3 py-2 font-mono-code text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="font-bold text-slate-700 uppercase">Complete <span class="font-mono-code">Code.gs</span> Script (Deploy as Web App under <span class="font-mono-code">liwoec@gmail.com</span>)</label>
+            <button type="button" onclick="copyCodeGs()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Code.gs
+            </button>
+          </div>
+          <pre id="code-gs-block" class="bg-slate-950 text-emerald-300 font-mono-code text-[10.5px] p-3.5 rounded-xl overflow-x-auto leading-relaxed">/**
+ * ============================================================================
+ * LEURS — LIWO ENGINEERING UNIFIED REPORTING SYSTEM (Google Apps Script)
+ * Sender Account: liwoec@gmail.com
+ * Recipients: valeza.christian@gmail.com, godwintristanvelasco@gmail.com, danaalthearabo@gmail.com
+ * Storage: Google Sheets ("LEURS_Reports_Log") &amp; Google Drive ("LEURS_Site_Photos")
+ * ============================================================================
+ */
+
+const RECIPIENTS = [
+  "valeza.christian@gmail.com",
+  "godwintristanvelasco@gmail.com",
+  "danaalthearabo@gmail.com"
+];
+
+const SHEET_NAME = "LEURS_Reports_Log";
+const PHOTO_FOLDER_NAME = "LEURS_Site_Photos";
+const TIMEZONE = "Asia/Manila";
+
+/**
+ * Web App POST Endpoint:
+ * 1. Saves report row to Google Sheets
+ * 2. Uploads attached site photos to Google Drive folder
+ * 3. Sends the email report with phone notification subject/preheader &amp; formal HTML/PDF report
+ */
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action || "sync";
+    const report = payload.report || {};
+
+    const folder = getOrCreateFolder(PHOTO_FOLDER_NAME);
+    const uploadedPhotos = savePhotosToDrive(folder, report);
+    report.drivePhotoLinks = uploadedPhotos;
+
+    const sheetRow = logReportToSheet(report);
+
+    let emailResult = null;
+    if (action === "sendEmail") {
+      emailResult = sendLeursReportEmail(report);
+    }
+
+    return jsonOutput({
+      ok: true,
+      action: action,
+      sheetRow: sheetRow,
+      uploadedPhotosCount: uploadedPhotos.length,
+      emailSent: Boolean(emailResult)
+    });
+  } catch (err) {
+    return jsonOutput({ ok: false, error: err.toString() });
+  }
+}
+
+/**
+ * Web App GET Endpoint:
+ * Supports action=getDrivePhotos to populate the Google Drive Saved Photos Gallery in LEURS
+ */
+function doGet(e) {
+  try {
+    const action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) || "getDrivePhotos";
+    if (action === "getDrivePhotos") {
+      const folder = getOrCreateFolder(PHOTO_FOLDER_NAME);
+      const files = folder.getFiles();
+      const photos = [];
+      while (files.hasNext() &amp;&amp; photos.length &lt; 40) {
+        const f = files.next();
+        if (f.getMimeType().indexOf("image/") === 0) {
+          const blob = f.getBlob();
+          const b64 = Utilities.base64Encode(blob.getBytes());
+          photos.push({
+            id: f.getId(),
+            name: f.getName(),
+            date: Utilities.formatDate(f.getDateCreated(), TIMEZONE, "yyyy-MM-dd"),
+            url: f.getUrl(),
+            dataUrl: "data:" + f.getMimeType() + ";base64," + b64
+          });
+        }
+      }
+      return jsonOutput({ ok: true, photos: photos });
+    }
+    return jsonOutput({ ok: true, message: "LEURS Web App Active" });
+  } catch (err) {
+    return jsonOutput({ ok: false, error: err.toString() });
+  }
+}
+
+/**
+ * Sends the Weekly or Monthly Report Email:
+ * - Phone Notification Subject &amp; Preheader Snippet: "WAZZUP, ENGR! 📎 YOUR WEEKLY/MONTHLY REPORT IS HERE!"
+ * - Formal HTML Report Body &amp; Attached PDF with Official Signatories
+ */
+function sendLeursReportEmail(report) {
+  const isMonthly = (report.mode || "weekly") === "monthly";
+
+  const subject = isMonthly
+    ? "WAZZUP, ENGR! 📎 YOUR MONTHLY REPORT IS HERE!"
+    : "WAZZUP, ENGR! 📎 YOUR WEEKLY REPORT IS HERE!";
+
+  const previewBannerText = isMonthly
+    ? "WAZZUP, ENGR!\n📎YOUR MONTHLY REPORT IS HERE!"
+    : "WAZZUP, ENGR!\n📎YOUR WEEKLY REPORT IS HERE!";
+
+  const plainTextBody = [
+    previewBannerText,
+    "",
+    `Report Type: ${isMonthly ? "Monthly Executive Progress Report" : "Weekly Construction Progress Report"}`,
+    `Control No.: ${report.controlNo || "—"}`,
+    `Project Title: ${report.projectTitle || "—"}`,
+    `Client / Owner: ${report.client || "—"}`,
+    `Location: ${report.location || "—"}`,
+    `Reporting Period: ${report.periodStart || "—"} to ${report.periodEnd || "—"}`,
+    `Previous Progress: ${report.prevProgress || "0.00"}%`,
+    `Current Period Accomplishment: +${report.currProgress || "0.00"}%`,
+    `Cumulative Progress: ${report.cumProgress || "0.00"}%`,
+    "",
+    "Executive Summary:",
+    report.execSummary || "—",
+    "",
+    "Generated From LEURS (LIWO Engineering Unified Reporting System)"
+  ].join("\n");
+
+  const workRowsHtml = (report.workItems || []).map(item =&gt; `
+    &lt;tr&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;"&gt;${esc(item.itemNo)}&lt;/td&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;"&gt;${esc(item.description)}&lt;/td&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;text-align:center;"&gt;${esc(item.weight)}%&lt;/td&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;text-align:center;"&gt;${esc(item.prev)}%&lt;/td&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;text-align:center;"&gt;${esc(item.curr)}%&lt;/td&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:bold;"&gt;${esc(item.cum)}%&lt;/td&gt;
+      &lt;td style="border:1px solid #cbd5e1;padding:6px;text-align:center;"&gt;${esc(item.status)}&lt;/td&gt;
+    &lt;/tr&gt;
+  `).join("") || `&lt;tr&gt;&lt;td colspan="7" style="border:1px solid #cbd5e1;padding:6px;text-align:center;"&gt;No work items recorded.&lt;/td&gt;&lt;/tr&gt;`;
+
+  const prepName = esc(report.preparedBy || "DANA ALTHEA R. RABO");
+  const prepRole = esc(report.preparedByRole || "MANAGEMENT INFORMATION SYSTEMS\nANALYST");
+  const verName = esc(report.verifiedBy || "GODWIN TRISTAN P. VELASCO");
+  const verRole = esc(report.verifiedByRole || "CIVIL ENGINEER\nPRC NO. 0229444");
+  const appName = esc(report.approvedBy || "CHRISTIAN A. VALEZA");
+  const appRole = esc(report.approvedByRole || "CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION\nPRC NO. 0229445");
+
+  // Clean formal report HTML (with hidden email preheader so mobile notifications display the WAZZUP greeting before opening)
+  const reportDocumentHtml = `
+    &lt;div style="font-family:Arial,Helvetica,sans-serif;max-width:800px;margin:0 auto;color:#0f172a;border:1px solid #cbd5e1;background:#ffffff;padding:24px;"&gt;
+      &lt;div style="border-bottom:3px solid #0f172a;padding-bottom:12px;margin-bottom:16px;"&gt;
+        &lt;div style="font-size:11px;font-weight:bold;color:#b45309;letter-spacing:1px;"&gt;LIWO ENGINEERING CONSULTANCY&lt;/div&gt;
+        &lt;h2 style="margin:4px 0;font-size:20px;color:#0f172a;"&gt;${isMonthly ? "MONTHLY EXECUTIVE PROGRESS REPORT" : "WEEKLY CONSTRUCTION PROGRESS REPORT"}&lt;/h2&gt;
+        &lt;div style="font-size:12px;color:#475569;"&gt;Control No.: &lt;strong&gt;${esc(report.controlNo)}&lt;/strong&gt; | Period: &lt;strong&gt;${esc(report.periodStart)} to ${esc(report.periodEnd)}&lt;/strong&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;"&gt;
+        &lt;tr&gt;
+          &lt;td style="background:#f1f5f9;border:1px solid #cbd5e1;padding:6px;font-weight:bold;width:150px;"&gt;PROJECT TITLE&lt;/td&gt;
+          &lt;td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;" colspan="3"&gt;${esc(report.projectTitle)}&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td style="background:#f1f5f9;border:1px solid #cbd5e1;padding:6px;font-weight:bold;"&gt;CLIENT / OWNER&lt;/td&gt;
+          &lt;td style="border:1px solid #cbd5e1;padding:6px;"&gt;${esc(report.client)}&lt;/td&gt;
+          &lt;td style="background:#f1f5f9;border:1px solid #cbd5e1;padding:6px;font-weight:bold;"&gt;CUMULATIVE PROG.&lt;/td&gt;
+          &lt;td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;color:#047857;"&gt;${esc(report.cumProgress)}% (Prev: ${esc(report.prevProgress)}% | Curr: +${esc(report.currProgress)}%)&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td style="background:#f1f5f9;border:1px solid #cbd5e1;padding:6px;font-weight:bold;"&gt;LOCATION&lt;/td&gt;
+          &lt;td style="border:1px solid #cbd5e1;padding:6px;" colspan="3"&gt;${esc(report.location)}&lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+
+      &lt;h3 style="background:#0f172a;color:#ffffff;font-size:12px;padding:6px 10px;margin:0;"&gt;1.0 EXECUTIVE SUMMARY&lt;/h3&gt;
+      &lt;div style="border:1px solid #cbd5e1;border-top:none;padding:10px;font-size:12px;line-height:1.5;margin-bottom:16px;white-space:pre-line;"&gt;${esc(report.execSummary)}&lt;/div&gt;
+
+      &lt;h3 style="background:#0f172a;color:#ffffff;font-size:12px;padding:6px 10px;margin:0;"&gt;2.0 WORK ACCOMPLISHMENT &amp; PROGRESS BREAKDOWN&lt;/h3&gt;
+      &lt;table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:20px;"&gt;
+        &lt;thead&gt;
+          &lt;tr style="background:#f1f5f9;"&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;"&gt;Item&lt;/th&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;text-align:left;"&gt;Scope of Work / Activity&lt;/th&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;"&gt;Wt %&lt;/th&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;"&gt;Prev %&lt;/th&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;"&gt;Curr %&lt;/th&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;"&gt;Cum %&lt;/th&gt;
+            &lt;th style="border:1px solid #cbd5e1;padding:6px;"&gt;Status&lt;/th&gt;
+          &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;${workRowsHtml}&lt;/tbody&gt;
+      &lt;/table&gt;
+
+      &lt;!-- THREE SIGNATORY BLOCKS --&gt;
+      &lt;table style="width:100%;border-collapse:separate;border-spacing:10px 0;font-size:10px;margin-bottom:16px;"&gt;
+        &lt;tr&gt;
+          &lt;td style="width:33.33%;border:1px solid #cbd5e1;padding:10px;vertical-align:top;"&gt;
+            &lt;div style="font-weight:bold;color:#64748b;margin-bottom:28px;"&gt;PREPARED BY&lt;/div&gt;
+            &lt;div style="border-top:1px solid #64748b;padding-top:4px;font-weight:bold;color:#0f172a;"&gt;${prepName}&lt;/div&gt;
+            &lt;div style="color:#475569;white-space:pre-line;margin-top:2px;"&gt;${prepRole}&lt;/div&gt;
+          &lt;/td&gt;
+          &lt;td style="width:33.33%;border:1px solid #cbd5e1;padding:10px;vertical-align:top;"&gt;
+            &lt;div style="font-weight:bold;color:#64748b;margin-bottom:28px;"&gt;VERIFIED BY&lt;/div&gt;
+            &lt;div style="border-top:1px solid #64748b;padding-top:4px;font-weight:bold;color:#0f172a;"&gt;${verName}&lt;/div&gt;
+            &lt;div style="color:#475569;white-space:pre-line;margin-top:2px;"&gt;${verRole}&lt;/div&gt;
+          &lt;/td&gt;
+          &lt;td style="width:33.33%;border:1px solid #cbd5e1;padding:10px;vertical-align:top;"&gt;
+            &lt;div style="font-weight:bold;color:#64748b;margin-bottom:28px;"&gt;APPROVED BY&lt;/div&gt;
+            &lt;div style="border-top:1px solid #64748b;padding-top:4px;font-weight:bold;color:#0f172a;"&gt;${appName}&lt;/div&gt;
+            &lt;div style="color:#475569;white-space:pre-line;margin-top:2px;"&gt;${appRole}&lt;/div&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+
+      &lt;div style="border-top:2px solid #0f172a;padding-top:10px;font-size:11px;color:#475569;"&gt;
+        &lt;strong&gt;Generated From LEURS&lt;/strong&gt; — LIWO Engineering Unified Reporting System
+      &lt;/div&gt;
+    &lt;/div&gt;
+  `;
+
+  // Hidden preheader snippet ensures mobile inbox notification shows WAZZUP, ENGR! before opening, while the report inside stays clean
+  const emailHtmlBody = `
+    &lt;div style="display:none;max-height:0;overflow:hidden;mso-hide:all;"&gt;
+      ${isMonthly ? "WAZZUP, ENGR! 📎YOUR MONTHLY REPORT IS HERE!" : "WAZZUP, ENGR! 📎YOUR WEEKLY REPORT IS HERE!"}
+      &amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;
+    &lt;/div&gt;
+    ${reportDocumentHtml}
+  `;
+
+  const pdfBlob = Utilities.newBlob(reportDocumentHtml, MimeType.HTML, `${report.controlNo || "LEURS-REPORT"}.html`)
+    .getAs(MimeType.PDF)
+    .setName(`${report.controlNo || "LEURS-REPORT"}.pdf`);
+
+  MailApp.sendEmail({
+    to: RECIPIENTS.join(","),
+    subject: subject,
+    body: plainTextBody,
+    htmlBody: emailHtmlBody,
+    attachments: [pdfBlob]
+  });
+
+  return true;
+}
+
+function getOrCreateFolder(name) {
+  const iter = DriveApp.getFoldersByName(name);
+  return iter.hasNext() ? iter.next() : DriveApp.createFolder(name);
+}
+
+function savePhotosToDrive(folder, report) {
+  const links = [];
+  const photos = report.photos || [];
+  photos.forEach((p, idx) =&gt; {
+    if (p.dataUrl &amp;&amp; p.dataUrl.indexOf("base64,") &gt; -1) {
+      const parts = p.dataUrl.split("base64,");
+      const mime = parts[0].replace("data:", "").replace(";", "") || "image/jpeg";
+      const bytes = Utilities.base64Decode(parts[1]);
+      const fileName = `${report.controlNo || "LEURS"}_Photo_${idx + 1}.jpg`;
+      const file = folder.createFile(Utilities.newBlob(bytes, mime, fileName));
+      links.push({ name: fileName, url: file.getUrl(), caption: p.caption || "" });
+    }
+  });
+  return links;
+}
+
+function logReportToSheet(report) {
+  const files = DriveApp.getFilesByName(SHEET_NAME);
+  const ss = files.hasNext() ? SpreadsheetApp.open(files.next()) : SpreadsheetApp.create(SHEET_NAME);
+  const sheet = ss.getSheets()[0];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      "Timestamp", "Mode", "Control No.", "Project Title", "Client",
+      "Period Start", "Period End", "Prev %", "Curr %", "Cumulative %", "Prepared By"
+    ]);
+  }
+  sheet.appendRow([
+    new Date(),
+    (report.mode || "weekly").toUpperCase(),
+    report.controlNo || "",
+    report.projectTitle || "",
+    report.client || "",
+    report.periodStart || "",
+    report.periodEnd || "",
+    report.prevProgress || "0.00",
+    report.currProgress || "0.00",
+    report.cumProgress || "0.00",
+    report.preparedBy || ""
+  ]);
+  return sheet.getLastRow();
+}
+
+function esc(str) {
+  return String(str || "")
+    .replace(/&amp;/g, "&amp;amp;")
+    .replace(/&lt;/g, "&amp;lt;")
+    .replace(/&gt;/g, "&amp;gt;")
+    .replace(/"/g, "&amp;quot;");
+}
+
+function jsonOutput(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button onclick="closeAppsScriptModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Close</button>
+        <button onclick="saveModalWebAppUrl()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Save Web App URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION STATE, WEIGHTED CALCULATIONS, PHOTO ENGINE & CLOUD BRIDGE
+       ========================================================================= -->
+  <script>
+    const STATE_KEY = 'leurs_unified_state_v4';
+    const URL_KEY = 'leurs_gas_webapp_url_v3';
+
+    function getSampleData() {
+      return {
+        mode: 'weekly',
+        wkSeq: 1,
+        moSeq: 1,
+        controlNo: 'LEURS-WK-2026-001',
+        contractAmount: 'PHP 148,500,000.00',
+        projectTitle: 'Proposed 10-Storey Mixed-Use Commercial & Residential Building',
+        client: 'Heritage Ilocos Development Corp.',
+        location: 'Brgy. Cabalangegan, Vigan City, Ilocos Sur',
+        contractor: 'LIWO Engineering Consultancy',
+        scheduleStatus: '365 CD • +3 Days Ahead',
+        periodStart: '2026-11-23',
+        periodEnd: '2026-11-29',
+        preparedBy: 'DANA ALTHEA R. RABO',
+        preparedByRole: 'MANAGEMENT INFORMATION SYSTEMS\nANALYST',
+        verifiedBy: 'GODWIN TRISTAN P. VELASCO',
+        verifiedByRole: 'CIVIL ENGINEER\nPRC NO. 0229444',
+        approvedBy: 'CHRISTIAN A. VALEZA',
+        approvedByRole: 'CIVIL ENGINEER/PROFESSIONAL IN CHARGE OF CONSTRUCTION\nPRC NO. 0229445',
+        mpEngineer: '5',
+        mpSkilled: '36',
+        mpUnskilled: '24',
+        equipment: '1x Tower Crane (6T), 1x Concrete Boom Pump, 2x Transit Mixers, 1x Backhoe Loader',
+        weather: '5 Fair Days, 1 Afternoon Rain Shower (2.0 hrs minor delay)',
+        execSummary:
+          'Completed 100% of 6th Floor structural columns, shear walls, and core walls ahead of baseline schedule. Formwork shoring, bottom/top reinforcement steel installation, and electrical/sanitary slab embeds for the 7th Floor suspended deck are currently at 78% completion.',
+        issuesRisks:
+          '• Minor afternoon rain delay (2.0 hrs) on Thursday; compensated via extended Friday rebar fabrication shift.\n• Awaiting final owner sign-off on 4th Floor architectural tile sample board.',
+        actionPlan:
+          '1. Complete 7th Floor beam & slab rebar inspection and conduct 165 cu.m (4000 psi) concrete pouring.\n2. Continue 3rd & 4th Floor CHB masonry layout, lintel beams, and rough plastering.\n3. Mobilize plumbing riser testing crew for Ground to 4th Floor sanitary stacks.',
+        workItems: [
+          {
+            itemNo: 'I',
+            description: 'General Requirements, Mobilization & Temporary Facilities',
+            weight: 8.0,
+            prev: 75.0,
+            curr: 5.0,
+            status: 'On Track'
+          },
+          {
+            itemNo: 'II',
+            description: 'Earthworks, Substructure & Foundation Pile Caps',
+            weight: 18.0,
+            prev: 100.0,
+            curr: 0.0,
+            status: 'Completed'
+          },
+          {
+            itemNo: 'III',
+            description: 'Superstructure Reinforced Concrete Frame (Columns, Beams & Slabs)',
+            weight: 38.0,
+            prev: 62.0,
+            curr: 6.5,
+            status: 'Ahead'
+          },
+          {
+            itemNo: 'IV',
+            description: 'Architectural Masonry (CHB), Plastering & Waterproofing',
+            weight: 20.0,
+            prev: 35.0,
+            curr: 5.0,
+            status: 'On Track'
+          },
+          {
+            itemNo: 'V',
+            description: 'MEPF Rough-In Works (Electrical, Sanitary, Fire Protection)',
+            weight: 16.0,
+            prev: 40.0,
+            curr: 4.5,
+            status: 'On Track'
+          }
+        ],
+        photos: []
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (raw) {
+          return { ...getSampleData(), ...JSON.parse(raw) };
+        }
+      } catch (e) {}
+      return getSampleData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // REPORT MODE TOGGLE & CONTROL NUMBERING
+    // =========================================================================
+    function setReportMode(mode) {
+      state.mode = mode;
+      const year = new Date().getFullYear();
+      if (mode === 'weekly') {
+        state.controlNo = `LEURS-WK-${year}-${String(state.wkSeq || 1).padStart(3, '0')}`;
+      } else {
+        state.controlNo = `LEURS-MO-${year}-${String(state.moSeq || 1).padStart(3, '0')}`;
+      }
+      saveState();
+      syncInputs();
+      renderAll();
+      showToast(
+        mode === 'weekly'
+          ? 'Switched to Weekly Construction Progress Report (LEURS-WK)'
+          : 'Switched to Monthly Executive Progress Report (LEURS-MO)'
+      );
+    }
+
+    function regenerateControlNo() {
+      const year = new Date().getFullYear();
+      if (state.mode === 'weekly') {
+        state.wkSeq = (state.wkSeq || 1) + 1;
+        state.controlNo = `LEURS-WK-${year}-${String(state.wkSeq).padStart(3, '0')}`;
+      } else {
+        state.moSeq = (state.moSeq || 1) + 1;
+        state.controlNo = `LEURS-MO-${year}-${String(state.moSeq).padStart(3, '0')}`;
+      }
+      saveState();
+      syncInputs();
+      renderPreview();
+      showToast(`Generated next Control Number: ${state.controlNo}`);
+    }
+
+    function autoSetPeriodDates(type) {
+      const now = new Date();
+      const iso = (d) => d.toISOString().split('T')[0];
+      if (type === 'weekly') {
+        const day = now.getDay();
+        const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+        const mon = new Date(now.getFullYear(), now.getMonth(), diff);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        state.periodStart = iso(mon);
+        state.periodEnd = iso(sun);
+      } else {
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        state.periodStart = iso(first);
+        state.periodEnd = iso(last);
+      }
+      saveState();
+      syncInputs();
+      renderPreview();
+    }
+
+    // =========================================================================
+    // INPUT SYNCHRONIZATION & WEIGHTED PROGRESS ENGINE
+    // =========================================================================
+    function updateField(key, value) {
+      state[key] = value;
+      saveState();
+      renderPreview();
+    }
+
+    function syncInputs() {
+      const ids = [
+        'controlNo', 'contractAmount', 'projectTitle', 'client', 'location',
+        'contractor', 'scheduleStatus', 'periodStart', 'periodEnd',
+        'preparedBy', 'preparedByRole', 'verifiedBy', 'verifiedByRole',
+        'approvedBy', 'approvedByRole', 'mpEngineer', 'mpSkilled', 'mpUnskilled',
+        'equipment', 'weather', 'execSummary', 'issuesRisks', 'actionPlan'
+      ];
+      ids.forEach((k) => {
+        const el = document.getElementById('inp-' + k);
+        if (el) el.value = state[k] !== undefined ? state[k] : '';
+      });
+
+      const savedUrl = localStorage.getItem(URL_KEY) || '';
+      const urlEl = document.getElementById('inp-webAppUrl');
+      if (urlEl) urlEl.value = savedUrl;
+
+      const isWeekly = state.mode === 'weekly';
+      document.getElementById('btn-mode-weekly').className = isWeekly
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      document.getElementById('btn-mode-monthly').className = !isWeekly
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+
+      document.getElementById('lbl-actionPlan').textContent = isWeekly
+        ? 'Next Week Action Plan & Target Milestones'
+        : 'Next Month Action Plan & Target Milestones';
+
+      document.getElementById('active-greeting-preview').textContent = isWeekly
+        ? 'WAZZUP, ENGR! 📎 YOUR WEEKLY REPORT IS HERE!'
+        : 'WAZZUP, ENGR! 📎 YOUR MONTHLY REPORT IS HERE!';
+    }
+
+    function computeWeightedMetrics() {
+      let totalWeight = 0;
+      let weightedPrev = 0;
+      let weightedCurr = 0;
+      let weightedCum = 0;
+
+      (state.workItems || []).forEach((item) => {
+        const w = parseFloat(item.weight) || 0;
+        const p = parseFloat(item.prev) || 0;
+        const c = parseFloat(item.curr) || 0;
+        const cum = Math.min(100, p + c);
+        totalWeight += w;
+        weightedPrev += (w * p) / 100;
+        weightedCurr += (w * c) / 100;
+        weightedCum += (w * cum) / 100;
+      });
+
+      return {
+        totalWeight: totalWeight.toFixed(1),
+        prevProgress: weightedPrev.toFixed(2),
+        currProgress: weightedCurr.toFixed(2),
+        cumProgress: weightedCum.toFixed(2)
+      };
+    }
+
+    // =========================================================================
+    // WORK ITEMS TABLE CRUD
+    // =========================================================================
+    function addWorkItem() {
+      const nextIdx = (state.workItems || []).length + 1;
+      state.workItems.push({
+        itemNo: String(nextIdx),
+        description: '',
+        weight: 0,
+        prev: 0,
+        curr: 0,
+        status: 'On Track'
+      });
+      saveState();
+      renderWorkItemsEditor();
+      renderPreview();
+    }
+
+    function updateWorkItem(idx, field, val) {
+      if (!state.workItems[idx]) return;
+      state.workItems[idx][field] =
+        field === 'weight' || field === 'prev' || field === 'curr' ? parseFloat(val) || 0 : val;
+      saveState();
+      renderPreview();
+    }
+
+    function removeWorkItem(idx) {
+      state.workItems.splice(idx, 1);
+      saveState();
+      renderWorkItemsEditor();
+      renderPreview();
+    }
+
+    function renderWorkItemsEditor() {
+      const container = document.getElementById('work-items-editor');
+      container.innerHTML = (state.workItems || [])
+        .map((item, idx) => {
+          const cum = Math.min(100, (parseFloat(item.prev) || 0) + (parseFloat(item.curr) || 0)).toFixed(1);
+          return `
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-12 gap-2 items-center">
+              <input type="text" value="${escapeAttr(item.itemNo)}" placeholder="No."
+                oninput="updateWorkItem(${idx}, 'itemNo', this.value)"
+                class="col-span-2 sm:col-span-1 px-2 py-1.5 text-xs font-mono-code text-center border border-slate-300 rounded bg-white outline-none" />
+              <input type="text" value="${escapeAttr(item.description)}" placeholder="Scope of Work / Activity Description"
+                oninput="updateWorkItem(${idx}, 'description', this.value)"
+                class="col-span-10 sm:col-span-4 px-2 py-1.5 text-xs border border-slate-300 rounded bg-white outline-none" />
+              <input type="number" step="0.1" value="${item.weight}" placeholder="Wt%"
+                oninput="updateWorkItem(${idx}, 'weight', this.value)"
+                class="col-span-3 sm:col-span-1 px-1.5 py-1.5 text-xs font-mono-code text-center border border-slate-300 rounded bg-white outline-none" title="Weight %" />
+              <input type="number" step="0.1" value="${item.prev}" placeholder="Prev%"
+                oninput="updateWorkItem(${idx}, 'prev', this.value)"
+                class="col-span-3 sm:col-span-1 px-1.5 py-1.5 text-xs font-mono-code text-center border border-slate-300 rounded bg-white outline-none" title="Previous %" />
+              <input type="number" step="0.1" value="${item.curr}" placeholder="Curr%"
+                oninput="updateWorkItem(${idx}, 'curr', this.value)"
+                class="col-span-3 sm:col-span-1 px-1.5 py-1.5 text-xs font-mono-code text-center border border-slate-300 rounded bg-white outline-none" title="Current Period %" />
+              <div class="col-span-3 sm:col-span-1 text-center font-mono-code text-[11px] font-bold text-emerald-700" title="Cumulative %">
+                ${cum}%
+              </div>
+              <select onchange="updateWorkItem(${idx}, 'status', this.value)"
+                class="col-span-9 sm:col-span-2 px-1.5 py-1.5 text-[11px] font-semibold border border-slate-300 rounded bg-white outline-none">
+                <option value="Completed" ${item.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                <option value="Ahead" ${item.status === 'Ahead' ? 'selected' : ''}>Ahead</option>
+                <option value="On Track" ${item.status === 'On Track' ? 'selected' : ''}>On Track</option>
+                <option value="Delayed" ${item.status === 'Delayed' ? 'selected' : ''}>Delayed</option>
+              </select>
+              <button type="button" onclick="removeWorkItem(${idx})" class="col-span-3 sm:col-span-1 text-slate-400 hover:text-rose-600 flex justify-center">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // SITE PHOTO DOCUMENTATION & GOOGLE DRIVE PHOTO GALLERY
+    // =========================================================================
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('photo-dropzone').classList.add('border-amber-500', 'bg-amber-50');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('photo-dropzone').classList.remove('border-amber-500', 'bg-amber-50');
+    }
+
+    function handlePhotoDrop(e) {
+      e.preventDefault();
+      handleDragLeave(e);
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handlePhotoFiles(e.dataTransfer.files);
+      }
+    }
+
+    async function handlePhotoFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const today = new Date().toISOString().split('T')[0];
+
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        const compressed = await compressCanvasImage(file, 1024, 0.8);
+        const defaultCaption = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+        state.photos.push({
+          id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          dataUrl: compressed,
+          caption: defaultCaption || 'Site Progress Photo',
+          date: today
+        });
+      }
+      saveState();
+      renderPhotosEditor();
+      renderPreview();
+      showToast(`Added ${files.length} compressed site photo(s).`);
+    }
+
+    function compressCanvasImage(file, maxW, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function updatePhotoField(idx, field, val) {
+      if (!state.photos[idx]) return;
+      state.photos[idx][field] = val;
+      saveState();
+      renderPreview();
+    }
+
+    function movePhoto(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.photos.length) return;
+      const temp = state.photos[idx];
+      state.photos[idx] = state.photos[target];
+      state.photos[target] = temp;
+      saveState();
+      renderPhotosEditor();
+      renderPreview();
+    }
+
+    function deletePhoto(idx) {
+      state.photos.splice(idx, 1);
+      saveState();
+      renderPhotosEditor();
+      renderPreview();
+    }
+
+    function renderPhotosEditor() {
+      const container = document.getElementById('attached-photos-editor');
+      container.innerHTML = (state.photos || [])
+        .map(
+          (p, idx) => `
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col">
+            <div class="relative h-36 bg-slate-200">
+              <img src="${p.dataUrl}" class="w-full h-full object-cover" />
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-white font-mono-code text-[10px] font-bold">
+                #${idx + 1}
+              </span>
+              <div class="absolute top-2 right-2 flex items-center gap-1">
+                <button type="button" onclick="movePhoto(${idx}, -1)" title="Move Left" class="w-6 h-6 rounded bg-slate-900/80 hover:bg-slate-900 text-white flex items-center justify-center">
+                  <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="movePhoto(${idx}, 1)" title="Move Right" class="w-6 h-6 rounded bg-slate-900/80 hover:bg-slate-900 text-white flex items-center justify-center">
+                  <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="deletePhoto(${idx})" title="Delete Photo" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="p-2.5 space-y-1.5">
+              <input type="text" value="${escapeAttr(p.caption)}" placeholder="Editable photo caption..."
+                oninput="updatePhotoField(${idx}, 'caption', this.value)"
+                class="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white outline-none focus:border-amber-500" />
+              <input type="date" value="${escapeAttr(p.date || '')}"
+                onchange="updatePhotoField(${idx}, 'date', this.value)"
+                class="w-full px-2 py-1 text-[11px] font-mono-code border border-slate-300 rounded bg-white outline-none focus:border-amber-500" />
+            </div>
+          </div>
+        `
+        )
+        .join('');
+      lucide.createIcons();
+    }
+
+    async function fetchDrivePhotos() {
+      const url = localStorage.getItem(URL_KEY);
+      if (!url) {
+        showToast('Enter your Google Apps Script Web App URL first to browse Drive photos.');
+        openAppsScriptModal();
+        return;
+      }
+      const btn = document.getElementById('btn-fetch-drive-photos');
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Loading...`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch(`${url}?action=getDrivePhotos`);
+        const data = await res.json();
+        const drawer = document.getElementById('drive-gallery-drawer');
+        const grid = document.getElementById('drive-photos-grid');
+        drawer.classList.remove('hidden');
+
+        if (data && data.ok && Array.isArray(data.photos) && data.photos.length > 0) {
+          window._drivePhotoCache = data.photos;
+          grid.innerHTML = data.photos
+            .map(
+              (dp, i) => `
+              <div onclick="attachDrivePhoto(${i})" class="cursor-pointer group border border-slate-200 rounded-lg overflow-hidden bg-white hover:ring-2 hover:ring-sky-500">
+                <img src="${dp.dataUrl}" class="w-full h-20 object-cover" />
+                <p class="px-1.5 py-1 text-[10px] truncate text-slate-700 font-medium">${escapeHtml(dp.name)}</p>
+              </div>
+            `
+            )
+            .join('');
+          showToast(`Loaded ${data.photos.length} photo(s) from Google Drive.`);
+        } else {
+          grid.innerHTML = `<p class="col-span-full text-[11px] text-slate-500 py-2">No saved images found in LEURS_Site_Photos folder yet.</p>`;
+        }
+      } catch (err) {
+        showToast('Could not fetch Drive photos. Check Web App URL and deployment permissions.');
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = orig;
+      lucide.createIcons();
+    }
+
+    function attachDrivePhoto(cacheIdx) {
+      const dp = (window._drivePhotoCache || [])[cacheIdx];
+      if (!dp) return;
+      state.photos.push({
+        id: 'drv_' + Date.now(),
+        dataUrl: dp.dataUrl,
+        caption: dp.name.replace(/\.[^/.]+$/, ''),
+        date: dp.date || new Date().toISOString().split('T')[0]
+      });
+      saveState();
+      renderPhotosEditor();
+      renderPreview();
+      showToast(`Attached "${dp.name}" from Google Drive.`);
+    }
+
+    // =========================================================================
+    // LIVE A4 PREVIEW RENDERING & DYNAMIC SCALING
+    // =========================================================================
+    function renderPreview() {
+      const isWeekly = state.mode === 'weekly';
+      document.getElementById('prev-docTitle').textContent = isWeekly
+        ? 'WEEKLY CONSTRUCTION PROGRESS REPORT'
+        : 'MONTHLY EXECUTIVE PROGRESS REPORT';
+      document.getElementById('prev-modePill').textContent = isWeekly ? 'WEEKLY REPORT' : 'MONTHLY REPORT';
+      document.getElementById('prev-actionPlanHeader').textContent = isWeekly
+        ? '5.0 Next Week Action Plan'
+        : '5.0 Next Month Action Plan';
+
+      document.getElementById('prev-controlNo').textContent = state.controlNo || '—';
+      document.getElementById('prev-periodRange').textContent = `${state.periodStart || '—'} to ${state.periodEnd || '—'}`;
+      document.getElementById('prev-projectTitle').textContent = state.projectTitle || '—';
+      document.getElementById('prev-client').textContent = state.client || '—';
+      document.getElementById('prev-contractAmount').textContent = state.contractAmount || '—';
+      document.getElementById('prev-location').textContent = state.location || '—';
+      document.getElementById('prev-contractor').textContent = state.contractor || '—';
+
+      const metrics = computeWeightedMetrics();
+      document.getElementById('kpi-edit-prev').textContent = `${metrics.prevProgress}%`;
+      document.getElementById('kpi-edit-curr').textContent = `+${metrics.currProgress}%`;
+      document.getElementById('kpi-edit-cum').textContent = `${metrics.cumProgress}%`;
+      document.getElementById('kpi-edit-weight').textContent = `${metrics.totalWeight}%`;
+
+      document.getElementById('prev-kpiPrev').textContent = `${metrics.prevProgress}%`;
+      document.getElementById('prev-kpiCurr').textContent = `+${metrics.currProgress}%`;
+      document.getElementById('prev-kpiCum').textContent = `${metrics.cumProgress}%`;
+      document.getElementById('prev-kpiSched').textContent = state.scheduleStatus || 'On Schedule';
+
+      document.getElementById('prev-execSummary').textContent = state.execSummary || '—';
+
+      // Work Breakdown Table
+      const tbody = document.getElementById('prev-workTbody');
+      tbody.innerHTML = (state.workItems || []).length
+        ? state.workItems
+            .map((item) => {
+              const cum = Math.min(100, (parseFloat(item.prev) || 0) + (parseFloat(item.curr) || 0)).toFixed(1);
+              const badge =
+                item.status === 'Completed'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : item.status === 'Ahead'
+                  ? 'bg-sky-100 text-sky-800'
+                  : item.status === 'Delayed'
+                  ? 'bg-rose-100 text-rose-800'
+                  : 'bg-amber-100 text-amber-800';
+              return `
+                <tr>
+                  <td class="border border-slate-300 px-2 py-1 text-center font-mono-code font-bold">${escapeHtml(item.itemNo)}</td>
+                  <td class="border border-slate-300 px-2 py-1 text-slate-800">${escapeHtml(item.description)}</td>
+                  <td class="border border-slate-300 px-2 py-1 text-center font-mono-code">${(parseFloat(item.weight) || 0).toFixed(1)}%</td>
+                  <td class="border border-slate-300 px-2 py-1 text-center font-mono-code">${(parseFloat(item.prev) || 0).toFixed(1)}%</td>
+                  <td class="border border-slate-300 px-2 py-1 text-center font-mono-code">${(parseFloat(item.curr) || 0).toFixed(1)}%</td>
+                  <td class="border border-slate-300 px-2 py-1 text-center font-mono-code font-bold">${cum}%</td>
+                  <td class="border border-slate-300 px-2 py-1 text-center">
+                    <span class="px-1.5 py-0.5 rounded text-[8.5px] font-bold ${badge}">${escapeHtml(item.status)}</span>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('')
+        : `<tr><td colspan="7" class="border border-slate-300 px-2 py-2 text-center text-slate-400">No work items entered.</td></tr>`;
+
+      document.getElementById('prev-workTfoot').innerHTML = `
+        <tr class="bg-slate-100 font-bold text-slate-900">
+          <td colspan="2" class="border border-slate-300 px-2 py-1 text-right">WEIGHTED TOTAL ACCOMPLISHMENT:</td>
+          <td class="border border-slate-300 px-2 py-1 text-center font-mono-code">${metrics.totalWeight}%</td>
+          <td class="border border-slate-300 px-2 py-1 text-center font-mono-code">${metrics.prevProgress}%</td>
+          <td class="border border-slate-300 px-2 py-1 text-center font-mono-code text-sky-800">+${metrics.currProgress}%</td>
+          <td class="border border-slate-300 px-2 py-1 text-center font-mono-code text-emerald-800">${metrics.cumProgress}%</td>
+          <td class="border border-slate-300 px-2 py-1 text-center">—</td>
+        </tr>
+      `;
+
+      // Manpower & Equipment
+      const eng = parseInt(state.mpEngineer, 10) || 0;
+      const skl = parseInt(state.mpSkilled, 10) || 0;
+      const usk = parseInt(state.mpUnskilled, 10) || 0;
+      document.getElementById('prev-mpEngineer').textContent = eng;
+      document.getElementById('prev-mpSkilled').textContent = skl;
+      document.getElementById('prev-mpUnskilled').textContent = usk;
+      document.getElementById('prev-mpTotalBadge').textContent = `Total Manpower: ${eng + skl + usk}`;
+      document.getElementById('prev-equipment').textContent = state.equipment || '—';
+      document.getElementById('prev-weather').textContent = state.weather || '—';
+
+      // Issues & Action Plan
+      document.getElementById('prev-issuesRisks').textContent = state.issuesRisks || '—';
+      document.getElementById('prev-actionPlan').textContent = state.actionPlan || '—';
+
+      // Site Photos
+      const photos = state.photos || [];
+      document.getElementById('prev-photoCount').textContent = `${photos.length} Photo(s)`;
+      const pGrid = document.getElementById('prev-photosGrid');
+      pGrid.innerHTML = photos.length
+        ? photos
+            .map(
+              (p, i) => `
+              <div class="border border-slate-200 rounded overflow-hidden bg-slate-50 avoid-break">
+                <img src="${p.dataUrl}" class="w-full h-24 object-cover" />
+                <div class="p-1.5">
+                  <p class="text-[9px] font-bold text-slate-900 leading-tight">Fig ${i + 1}: ${escapeHtml(p.caption || 'Site Photo')}</p>
+                  <p class="text-[8px] font-mono-code text-slate-500 mt-0.5">${escapeHtml(p.date || '')}</p>
+                </div>
+              </div>
+            `
+            )
+            .join('')
+        : `<div class="col-span-3 py-3 text-center text-[10px] text-slate-400 italic">No site photos attached yet.</div>`;
+
+      // Signatories & Footer
+      document.getElementById('prev-preparedBy').textContent = state.preparedBy || '—';
+      document.getElementById('prev-preparedByRole').textContent = state.preparedByRole || '';
+      document.getElementById('prev-verifiedBy').textContent = state.verifiedBy || '—';
+      document.getElementById('prev-verifiedByRole').textContent = state.verifiedByRole || '';
+      document.getElementById('prev-approvedBy').textContent = state.approvedBy || '—';
+      document.getElementById('prev-approvedByRole').textContent = state.approvedByRole || '';
+      document.getElementById('prev-timestamp').textContent = `Generated: ${new Date().toLocaleString()}`;
+
+      scaleA4Preview();
+    }
+
+    function scaleA4Preview() {
+      const container = document.getElementById('a4-scale-container');
+      const sheet = document.getElementById('a4-sheet');
+      if (!container || !sheet) return;
+      const availableWidth = container.clientWidth;
+      const sheetWidthPx = 794; // 210mm at 96dpi
+      if (availableWidth < sheetWidthPx) {
+        const scale = availableWidth / sheetWidthPx;
+        sheet.style.transform = `scale(${scale})`;
+        container.style.height = `${sheet.offsetHeight * scale}px`;
+      } else {
+        sheet.style.transform = 'none';
+        container.style.height = 'auto';
+      }
+    }
+
+    window.addEventListener('resize', scaleA4Preview);
+
+    // =========================================================================
+    // GOOGLE APPS SCRIPT CLOUD SYNC & IMMEDIATE EMAIL DISPATCH
+    // =========================================================================
+    function openAppsScriptModal() {
+      document.getElementById('modal-webAppUrl').value = localStorage.getItem(URL_KEY) || '';
+      document.getElementById('apps-script-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAppsScriptModal() {
+      document.getElementById('apps-script-modal').classList.add('hidden');
+    }
+
+    function saveWebAppUrl(val) {
+      localStorage.setItem(URL_KEY, val.trim());
+    }
+
+    function saveModalWebAppUrl() {
+      const val = document.getElementById('modal-webAppUrl').value.trim();
+      localStorage.setItem(URL_KEY, val);
+      document.getElementById('inp-webAppUrl').value = val;
+      closeAppsScriptModal();
+      showToast('Google Apps Script Web App URL saved.');
+    }
+
+    function copyCodeGs() {
+      const code = document.getElementById('code-gs-block').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('Code.gs copied! Deploy as Web App under liwoec@gmail.com.');
+      });
+    }
+
+    function buildPayloadReport() {
+      const metrics = computeWeightedMetrics();
+      return {
+        ...state,
+        prevProgress: metrics.prevProgress,
+        currProgress: metrics.currProgress,
+        cumProgress: metrics.cumProgress
+      };
+    }
+
+    async function syncAndSaveToCloud() {
+      const url = localStorage.getItem(URL_KEY);
+      if (!url) {
+        showToast('Configure your Google Apps Script Web App URL first.');
+        openAppsScriptModal();
+        return;
+      }
+      const btn = document.getElementById('btn-sync-cloud');
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Syncing...</span>`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sync', report: buildPayloadReport() })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          showToast(`Synced to Google Sheets (Row ${data.sheetRow}) & uploaded ${data.uploadedPhotosCount} photo(s) to Drive!`);
+        } else {
+          showToast('Sync completed with warnings. Check Apps Script execution log.');
+        }
+      } catch (err) {
+        showToast('Failed to reach Apps Script Web App. Verify URL & "Anyone" access.');
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = orig;
+      lucide.createIcons();
+    }
+
+    async function sendReportEmailNow() {
+      const url = localStorage.getItem(URL_KEY);
+      if (!url) {
+        showToast('Configure your Google Apps Script Web App URL first.');
+        openAppsScriptModal();
+        return;
+      }
+      const btn = document.getElementById('btn-send-email');
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Sending Email...</span>`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sendEmail', report: buildPayloadReport() })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          const greeting =
+            state.mode === 'monthly'
+              ? 'WAZZUP, ENGR! 📎 YOUR MONTHLY REPORT IS HERE!'
+              : 'WAZZUP, ENGR! 📎 YOUR WEEKLY REPORT IS HERE!';
+          showToast(`Email sent from liwoec@gmail.com with notification "${greeting}" & attached PDF!`);
+        } else {
+          showToast('Email dispatch returned an error. Check Apps Script logs.');
+        }
+      } catch (err) {
+        showToast('Network error contacting Apps Script Web App.');
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = orig;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // JSON BACKUP & UTILITIES
+    // =========================================================================
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(buildPayloadReport(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.controlNo || 'LEURS-REPORT'}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Exported JSON report backup.');
+    }
+
+    function importJsonFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          state = { ...getSampleData(), ...JSON.parse(ev.target.result) };
+          saveState();
+          renderAll();
+          showToast(`Imported ${state.controlNo || file.name}.`);
+        } catch (err) {
+          showToast('Invalid JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetSampleData() {
+      state = getSampleData();
+      saveState();
+      renderAll();
+      showToast('Reset to sample engineering dataset.');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2 pointer-events-auto';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function renderAll() {
+      syncInputs();
+      renderWorkItemsEditor();
+      renderPhotosEditor();
+      renderPreview();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
