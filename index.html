@@ -2358,7 +2358,124 @@
       }
     }
 
-    function loadCloudReportIntoEditor(index) {
+    function normalizeDrivePhotoUrl(rawUrl) {
+      const s = String(rawUrl || "").trim();
+      if (!s) return "";
+      if (s.startsWith("data:image/") || s.startsWith("http://") || s.startsWith("https://")) {
+        // Convert Google Drive /file/d/<ID>/view or open?id=<ID> links into direct image URLs if needed
+        const fileMatch = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (fileMatch && fileMatch[1]) {
+          return `https://drive.google.com/uc?export=view&id=${fileMatch[1]}`;
+        }
+        const idMatch = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (s.includes("drive.google.com") && idMatch && idMatch[1]) {
+          return `https://drive.google.com/uc?export=view&id=${idMatch[1]}`;
+        }
+        return s;
+      }
+      // If a raw base64 string without data: prefix was returned
+      if (/^[A-Za-z0-9+/=\r\n]+$/.test(s) && s.length > 100) {
+        return `data:image/jpeg;base64,${s}`;
+      }
+      return s;
+    }
+
+    function extractPhotosFromCloudRecord(r) {
+      if (!r || typeof r !== "object") return [];
+      const candidates = [];
+
+      // 1. Array fields commonly returned by Apps Script (r.photos, r.photoList, r.images, r.attachments)
+      const arraySources = [r.photos, r.photoList, r.images, r.attachments];
+      for (const src of arraySources) {
+        if (Array.isArray(src)) {
+          src.forEach((item, i) => {
+            if (!item) return;
+            if (typeof item === "string") {
+              const imgSrc = normalizeDrivePhotoUrl(item);
+              if (imgSrc) candidates.push({ id: `cloud_ph_${i}`, base64: imgSrc, mimeType: "image/jpeg", caption: "" });
+            } else if (typeof item === "object") {
+              const rawImg = item.base64 || item.dataUrl || item.url || item.driveUrl || item.imageUrl || item.src || "";
+              const imgSrc = normalizeDrivePhotoUrl(rawImg);
+              if (imgSrc) {
+                candidates.push({
+                  id: item.id || `cloud_ph_${i}`,
+                  base64: imgSrc,
+                  mimeType: item.mimeType || "image/jpeg",
+                  caption: item.caption || item.title || item.name || ""
+                });
+              }
+            }
+          });
+        } else if (typeof src === "string" && src.trim()) {
+          // Could be JSON string or comma/newline-separated Drive URLs
+          try {
+            const parsed = JSON.parse(src);
+            if (Array.isArray(parsed)) {
+              parsed.forEach((item, i) => {
+                const rawImg = typeof item === "string"
+                  ? item
+                  : (item && (item.base64 || item.dataUrl || item.url || item.driveUrl || item.imageUrl || item.src || ""));
+                const imgSrc = normalizeDrivePhotoUrl(rawImg);
+                if (imgSrc) {
+                  candidates.push({
+                    id: `cloud_ph_json_${i}`,
+                    base64: imgSrc,
+                    mimeType: (item && item.mimeType) || "image/jpeg",
+                    caption: (item && (item.caption || item.title || item.name)) || ""
+                  });
+                }
+              });
+            }
+          } catch (_e) {
+            src.split(/[\n,;]+/).map((u) => u.trim()).filter(Boolean).forEach((u, i) => {
+              const imgSrc = normalizeDrivePhotoUrl(u);
+              if (imgSrc) candidates.push({ id: `cloud_ph_str_${i}`, base64: imgSrc, mimeType: "image/jpeg", caption: "" });
+            });
+          }
+        }
+      }
+
+      // 2. Flat sheet columns if Apps Script flattens photo links or captions per row
+      if (!candidates.length) {
+        for (let i = 1; i <= MAX_PHOTOS; i++) {
+          const urlVal = r[`photo${i}Url`] || r[`photo_${i}_url`] || r[`photo${i}`] || r[`photo_${i}`] || r[`driveUrl${i}`] || "";
+          const capVal = r[`photo${i}Caption`] || r[`photo_${i}_caption`] || r[`caption${i}`] || "";
+          const imgSrc = normalizeDrivePhotoUrl(urlVal);
+          if (imgSrc) {
+            candidates.push({
+              id: `cloud_ph_col_${i}`,
+              base64: imgSrc,
+              mimeType: "image/jpeg",
+              caption: String(capVal || "")
+            });
+          }
+        }
+      }
+
+      return candidates.slice(0, MAX_PHOTOS);
+    }
+
+    async function fetchPhotosForReport(reportObj) {
+      const directPhotos = extractPhotosFromCloudRecord(reportObj);
+      if (directPhotos.length > 0) return directPhotos;
+
+      const reportNo = reportObj && reportObj.reportNo ? encodeURIComponent(String(reportObj.reportNo).trim()) : "";
+      if (!reportNo) return [];
+
+      try {
+        const resp = await fetch(`${APPS_SCRIPT_URL}?action=getReportPhotos&reportNo=${reportNo}`, { method: "GET" });
+        const text = await resp.text();
+        const data = JSON.parse(text);
+        if (data && data.ok) {
+          return extractPhotosFromCloudRecord(data);
+        }
+      } catch (_err) {
+        // Fallback if backend does not implement getReportPhotos
+      }
+      return [];
+    }
+
+    async function loadCloudReportIntoEditor(index) {
       const r = cloudReportsCache[index];
       if (!r) return;
 
@@ -2376,12 +2493,30 @@
       if (r.issuesRisks !== undefined) reportState.issuesRisks = String(r.issuesRisks || "");
       if (r.nextSteps !== undefined) reportState.nextSteps = String(r.nextSteps || "");
 
+      // Restore work items if returned by cloud report object
+      if (Array.isArray(r.workItems) && r.workItems.length > 0) {
+        reportState.workItems = r.workItems.map((it) => ({
+          description: it.description || "",
+          weight: parseFloat(it.weight) || 0,
+          accomplishment: parseFloat(it.accomplishment) || 0,
+          remarks: it.remarks || ""
+        }));
+      }
+
+      // Restore photos from cloud report record or Drive photo endpoint
+      const restoredPhotos = await fetchPhotosForReport(r);
+      reportState.photos = restoredPhotos;
+
       syncFormInputsFromState();
       renderWorkBreakdownEditor();
       renderPhotosEditor();
       renderA4Preview();
       closeCloudHistoryModal();
-      showToast(`Loaded ${reportState.reportNo} from Google Sheets.`);
+      showToast(
+        restoredPhotos.length > 0
+          ? `Loaded ${reportState.reportNo} with ${restoredPhotos.length} photo(s) from Drive.`
+          : `Loaded ${reportState.reportNo} from Google Sheets.`
+      );
     }
 
     // =========================================================================
