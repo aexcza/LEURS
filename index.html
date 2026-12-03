@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -163,7 +163,7 @@
 
       <!-- Contextual Status Banner -->
       <div id="auth-status-banner" class="bg-slate-100/90 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-[11.5px] text-slate-700 leading-snug">
-        Account selected: <strong class="font-bold text-slate-900">LIWO Adminisrator</strong> (<span class="font-mono-code">liwoec@gmail.com</span>). Enter password to sign in.
+        Account selected: <strong class="font-bold text-slate-900">LIWO Administrator</strong> (<span class="font-mono-code">liwoec@gmail.com</span>). Enter password to sign in.
       </div>
 
       <!-- SIGN IN FORM -->
@@ -541,7 +541,7 @@
           </div>
         </div>
 
-        <!-- SECTION 6: SITE PHOTO DOCUMENTATION (MAX 6 COMPRESSED PHOTOS) -->
+        <!-- SECTION 6: SITE PHOTO DOCUMENTATION (MAX 15 COMPRESSED PHOTOS) -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -1618,8 +1618,8 @@
       reportState.accomplishments = sample.accomplishments;
       reportState.issuesRisks = sample.issuesRisks;
       reportState.nextSteps = sample.nextSteps;
-      reportState.preparedBy = sample.preparedBy;
-      reportState.preparedByRole = sample.preparedByRole;
+      reportState.preparedBy = sample.preparedBy || "";
+      reportState.preparedByRole = sample.preparedByRole || "";
       reportState.verifiedBy = sample.verifiedBy;
       reportState.verifiedByRole = sample.verifiedByRole;
       reportState.approvedBy = sample.approvedBy;
@@ -1918,7 +1918,7 @@
     }
 
     // =========================================================================
-    // SECTION 6: SITE PHOTO DOCUMENTATION (UP TO 6 COMPRESSED JPEG PHOTOS)
+    // SECTION 6: SITE PHOTO DOCUMENTATION (UP TO 15 COMPRESSED JPEG PHOTOS)
     // =========================================================================
     function triggerPhotoInput() {
       const inp = document.getElementById("photo-file-input");
@@ -2125,8 +2125,6 @@
           : `<div class="col-span-3 py-2 text-center text-[9px] text-slate-400 italic">No site photos attached.</div>`;
       }
 
-      setText("prev-preparedBy", reportState.preparedBy || "—");
-      setText("prev-preparedByRole", reportState.preparedByRole || "");
       setText("prev-verifiedBy", reportState.verifiedBy || "—");
       setText("prev-verifiedByRole", reportState.verifiedByRole || "");
       setText("prev-approvedBy", reportState.approvedBy || "—");
@@ -2212,7 +2210,7 @@
         workItems: reportState.workItems,
         issuesRisks: reportState.issuesRisks,
         nextSteps: reportState.nextSteps,
-        preparedBy: reportState.preparedBy,
+        preparedBy: reportState.preparedBy || (activeSession ? activeSession.name : ""),
         verifiedBy: reportState.verifiedBy,
         approvedBy: reportState.approvedBy,
         submittedBy: activeSession ? activeSession.email : "",
@@ -2329,13 +2327,16 @@
         }
 
         if (bodyEl) {
-          bodyEl.innerHTML = cloudReportsCache.map((r, idx) => `
+          bodyEl.innerHTML = cloudReportsCache.map((r, idx) => {
+            const statusUpper = String(r.status || "DRAFT").toUpperCase();
+            const isDraft = statusUpper !== "SUBMITTED";
+            return `
             <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-mono-code font-bold text-slate-900">${escapeHtml(r.reportNo || "—")}</span>
                   <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-400 font-mono-code text-[10px] font-bold">${escapeHtml(r.cadence || "WEEKLY")}</span>
-                  <span class="px-2 py-0.5 rounded ${r.status === "SUBMITTED" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"} text-[10px] font-bold">
+                  <span class="px-2 py-0.5 rounded ${!isDraft ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"} text-[10px] font-bold">
                     ${escapeHtml(r.status || "DRAFT")}
                   </span>
                 </div>
@@ -2344,12 +2345,23 @@
                   Client: ${escapeHtml(r.clientName || "—")} • Location: ${escapeHtml(r.location || "—")} • Progress: <strong>${Number(r.overallProgress || 0).toFixed(2)}%</strong>
                 </p>
               </div>
-              <button type="button" onclick="loadCloudReportIntoEditor(${idx})"
-                class="shrink-0 px-3 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c49] text-white text-xs font-bold transition">
-                Load into Editor
-              </button>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="loadCloudReportIntoEditor(${idx})"
+                  class="px-3 py-2 rounded-xl bg-[#163a5f] hover:bg-[#102c49] text-white text-xs font-bold transition">
+                  Load into Editor
+                </button>
+                ${isDraft ? `
+                  <button type="button" id="btn-delete-draft-${idx}" onclick="deleteCloudDraft(${idx})"
+                    class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Delete</span>
+                  </button>
+                ` : ""}
+              </div>
             </div>
-          `).join("");
+          `;
+          }).join("");
+          refreshIcons();
         }
       } catch (_err) {
         if (bodyEl) {
@@ -2358,22 +2370,76 @@
       }
     }
 
+    async function deleteCloudDraft(index) {
+      const target = cloudReportsCache[index];
+      if (!target) return;
+
+      const rNo = String(target.reportNo || "").trim();
+      const confirmed = window.confirm(
+        `Delete cloud draft "${rNo || "Untitled Draft"}" from Google Sheets? This cannot be undone.`
+      );
+      if (!confirmed) return;
+
+      const btn = document.getElementById(`btn-delete-draft-${index}`);
+      const prevHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Deleting...</span>`;
+        refreshIcons();
+      }
+
+      try {
+        const res = await postToAppsScript({
+          action: "deleteReport",
+          reportNo: rNo,
+          deletedBy: activeSession ? activeSession.email : "",
+          id: target.id || target.rowId || ""
+        });
+
+        if (res && res.ok) {
+          cloudReportsCache.splice(index, 1);
+          showToast(`Deleted cloud draft ${rNo} from Google Sheets.`);
+          await fetchCloudReportsList();
+        } else {
+          showToast((res && res.error) || "Could not delete draft. Make sure your Apps Script handles action 'deleteReport'.");
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = prevHtml;
+            refreshIcons();
+          }
+        }
+      } catch (_err) {
+        showToast("Network error while deleting draft from Google Sheets.");
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+          refreshIcons();
+        }
+      }
+    }
+
     function normalizeDrivePhotoUrl(rawUrl) {
       const s = String(rawUrl || "").trim();
       if (!s) return "";
-      if (s.startsWith("data:image/") || s.startsWith("http://") || s.startsWith("https://")) {
-        // Convert Google Drive /file/d/<ID>/view or open?id=<ID> links into direct image URLs if needed
-        const fileMatch = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (fileMatch && fileMatch[1]) {
-          return `https://drive.google.com/uc?export=view&id=${fileMatch[1]}`;
-        }
+      if (s.startsWith("data:image/")) return s;
+
+      let driveId = "";
+      const fileMatch = s.match(/drive\.google\.com\/(?:file\/)?d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch && fileMatch[1]) {
+        driveId = fileMatch[1];
+      } else if (s.includes("drive.google.com") || s.includes("docs.google.com")) {
         const idMatch = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-        if (s.includes("drive.google.com") && idMatch && idMatch[1]) {
-          return `https://drive.google.com/uc?export=view&id=${idMatch[1]}`;
-        }
+        if (idMatch && idMatch[1]) driveId = idMatch[1];
+      }
+
+      if (driveId) {
+        return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
+      }
+
+      if (s.startsWith("http://") || s.startsWith("https://")) {
         return s;
       }
-      // If a raw base64 string without data: prefix was returned
+
       if (/^[A-Za-z0-9+/=\r\n]+$/.test(s) && s.length > 100) {
         return `data:image/jpeg;base64,${s}`;
       }
@@ -2384,8 +2450,15 @@
       if (!r || typeof r !== "object") return [];
       const candidates = [];
 
-      // 1. Array fields commonly returned by Apps Script (r.photos, r.photoList, r.images, r.attachments)
-      const arraySources = [r.photos, r.photoList, r.images, r.attachments];
+      const arraySources = [
+        r.photos,
+        r.photoList,
+        r.images,
+        r.attachments,
+        r.photoRows,
+        r.leursPhotos,
+        r.data && r.data.photos
+      ];
       for (const src of arraySources) {
         if (Array.isArray(src)) {
           src.forEach((item, i) => {
@@ -2394,34 +2467,35 @@
               const imgSrc = normalizeDrivePhotoUrl(item);
               if (imgSrc) candidates.push({ id: `cloud_ph_${i}`, base64: imgSrc, mimeType: "image/jpeg", caption: "" });
             } else if (typeof item === "object") {
-              const rawImg = item.base64 || item.dataUrl || item.url || item.driveUrl || item.imageUrl || item.src || "";
-              const imgSrc = normalizeDrivePhotoUrl(rawImg);
-              if (imgSrc) {
+              const rawImg = item.base64 || item.dataUrl || item.driveUrl || item.fileUrl || item.photoUrl || item.url || item.imageUrl || item.link || item.driveFileId || item.fileId || item.src || "";
+              const normalizedRaw = /^[a-zA-Z0-9_-]{20,}$/.test(String(rawImg).trim())
+                ? `https://drive.google.com/thumbnail?id=${String(rawImg).trim()}&sz=w1200`
+                : normalizeDrivePhotoUrl(rawImg);
+              if (normalizedRaw) {
                 candidates.push({
-                  id: item.id || `cloud_ph_${i}`,
-                  base64: imgSrc,
+                  id: item.id || item.photoId || `cloud_ph_${i}`,
+                  base64: normalizedRaw,
                   mimeType: item.mimeType || "image/jpeg",
-                  caption: item.caption || item.title || item.name || ""
+                  caption: item.caption || item.description || item.title || item.name || ""
                 });
               }
             }
           });
         } else if (typeof src === "string" && src.trim()) {
-          // Could be JSON string or comma/newline-separated Drive URLs
           try {
             const parsed = JSON.parse(src);
             if (Array.isArray(parsed)) {
               parsed.forEach((item, i) => {
                 const rawImg = typeof item === "string"
                   ? item
-                  : (item && (item.base64 || item.dataUrl || item.url || item.driveUrl || item.imageUrl || item.src || ""));
+                  : (item && (item.base64 || item.dataUrl || item.driveUrl || item.fileUrl || item.photoUrl || item.url || item.imageUrl || item.link || item.src || ""));
                 const imgSrc = normalizeDrivePhotoUrl(rawImg);
                 if (imgSrc) {
                   candidates.push({
                     id: `cloud_ph_json_${i}`,
                     base64: imgSrc,
                     mimeType: (item && item.mimeType) || "image/jpeg",
-                    caption: (item && (item.caption || item.title || item.name)) || ""
+                    caption: (item && (item.caption || item.description || item.title || item.name)) || ""
                   });
                 }
               });
@@ -2435,7 +2509,6 @@
         }
       }
 
-      // 2. Flat sheet columns if Apps Script flattens photo links or captions per row
       if (!candidates.length) {
         for (let i = 1; i <= MAX_PHOTOS; i++) {
           const urlVal = r[`photo${i}Url`] || r[`photo_${i}_url`] || r[`photo${i}`] || r[`photo_${i}`] || r[`driveUrl${i}`] || "";
@@ -2455,6 +2528,29 @@
       return candidates.slice(0, MAX_PHOTOS);
     }
 
+    async function fetchFullCloudReportDetails(reportObj) {
+      const reportNo = reportObj && reportObj.reportNo ? encodeURIComponent(String(reportObj.reportNo).trim()) : "";
+      if (!reportNo) return null;
+
+      const detailActions = ["getReport", "getReportDetails", "loadReport"];
+      for (const act of detailActions) {
+        try {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=${act}&reportNo=${reportNo}`, { method: "GET" });
+          const text = await resp.text();
+          const data = JSON.parse(text);
+          if (data && data.ok) {
+            if (data.report && typeof data.report === "object") {
+              return { ...data.report, photos: data.photos || data.report.photos };
+            }
+            return data;
+          }
+        } catch (_err) {
+          // Try next endpoint
+        }
+      }
+      return null;
+    }
+
     async function fetchPhotosForReport(reportObj) {
       const directPhotos = extractPhotosFromCloudRecord(reportObj);
       if (directPhotos.length > 0) return directPhotos;
@@ -2462,25 +2558,103 @@
       const reportNo = reportObj && reportObj.reportNo ? encodeURIComponent(String(reportObj.reportNo).trim()) : "";
       if (!reportNo) return [];
 
-      try {
-        const resp = await fetch(`${APPS_SCRIPT_URL}?action=getReportPhotos&reportNo=${reportNo}`, { method: "GET" });
-        const text = await resp.text();
-        const data = JSON.parse(text);
-        if (data && data.ok) {
-          return extractPhotosFromCloudRecord(data);
+      const photoActions = ["getReportPhotos", "listPhotos", "getPhotos"];
+      for (const act of photoActions) {
+        try {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=${act}&reportNo=${reportNo}`, { method: "GET" });
+          const text = await resp.text();
+          const data = JSON.parse(text);
+          if (data && data.ok) {
+            const extracted = extractPhotosFromCloudRecord(data);
+            if (extracted.length > 0) return extracted;
+          }
+        } catch (_err) {
+          // Try next action
         }
-      } catch (_err) {
-        // Fallback if backend does not implement getReportPhotos
       }
       return [];
     }
 
+    // Parse saved workItemsJson / workItems first, falling back to text block if needed
+    function parseAccomplishmentsAndWorkItems(rawAccomplishmentsText, explicitRawSummary, explicitWorkItems, explicitWorkItemsJson) {
+      const text = String(rawAccomplishmentsText || "");
+      const marker = "Work Accomplishment Breakdown:";
+      const markerIdx = text.indexOf(marker);
+
+      let execSummary = explicitRawSummary !== undefined && explicitRawSummary !== null
+        ? String(explicitRawSummary)
+        : (markerIdx !== -1 ? text.slice(0, markerIdx).trim() : text.trim());
+
+      let parsedItems = [];
+      const rawJsonSource = (typeof explicitWorkItemsJson === "string" && explicitWorkItemsJson.trim())
+        ? explicitWorkItemsJson
+        : (typeof explicitWorkItems === "string" ? explicitWorkItems : "");
+
+      if (Array.isArray(explicitWorkItems) && explicitWorkItems.length > 0) {
+        parsedItems = explicitWorkItems.map((it) => ({
+          description: String(it.description || ""),
+          weight: parseFloat(it.weight) || 0,
+          accomplishment: parseFloat(it.accomplishment) || 0,
+          remarks: String(it.remarks || "")
+        }));
+      } else if (rawJsonSource.trim()) {
+        try {
+          const arr = JSON.parse(rawJsonSource);
+          if (Array.isArray(arr) && arr.length > 0) {
+            parsedItems = arr.map((it) => ({
+              description: String(it.description || ""),
+              weight: parseFloat(it.weight) || 0,
+              accomplishment: parseFloat(it.accomplishment) || 0,
+              remarks: String(it.remarks || "")
+            }));
+          }
+        } catch (_e) {
+          // Fall back to text parser below
+        }
+      }
+
+      if (!parsedItems.length && markerIdx !== -1) {
+        const linesBlock = text.slice(markerIdx + marker.length).trim();
+        const lines = linesBlock.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+        lines.forEach((line) => {
+          const match = line.match(/^(.*?)\s*\[Wt:\s*([\d.]+)%\s*,\s*Accomp:\s*([\d.]+)%\](?:\s*[—-]\s*(.*))?$/);
+          if (match) {
+            parsedItems.push({
+              description: (match[1] || "").trim(),
+              weight: parseFloat(match[2]) || 0,
+              accomplishment: parseFloat(match[3]) || 0,
+              remarks: (match[4] || "").trim()
+            });
+          } else {
+            parsedItems.push({
+              description: line,
+              weight: 0,
+              accomplishment: 0,
+              remarks: ""
+            });
+          }
+        });
+      }
+
+      return {
+        execSummary,
+        workItems: parsedItems
+      };
+    }
+
     async function loadCloudReportIntoEditor(index) {
-      const r = cloudReportsCache[index];
-      if (!r) return;
+      const cachedRow = cloudReportsCache[index];
+      if (!cachedRow) return;
+
+      showToast(`Loading ${cachedRow.reportNo || "report"} from cloud...`);
+
+      const fullRecord = await fetchFullCloudReportDetails(cachedRow);
+      const r = fullRecord ? { ...cachedRow, ...fullRecord } : cachedRow;
 
       reportState.cadence = String(r.cadence || "WEEKLY").toUpperCase() === "MONTHLY" ? "MONTHLY" : "WEEKLY";
       reportState.reportNo = r.reportNo || reportState.reportNo;
+      reportState.reportDate = r.reportDate ? String(r.reportDate).slice(0, 10) : reportState.reportDate;
       reportState.projectTitle = r.projectTitle || "";
       reportState.location = r.location || "";
       reportState.clientName = r.clientName || "";
@@ -2489,21 +2663,25 @@
       reportState.manualOverallProgress = true;
       reportState.overallProgress = parseFloat(r.overallProgress) || 0;
 
-      if (r.accomplishments !== undefined) reportState.accomplishments = String(r.accomplishments || "");
-      if (r.issuesRisks !== undefined) reportState.issuesRisks = String(r.issuesRisks || "");
-      if (r.nextSteps !== undefined) reportState.nextSteps = String(r.nextSteps || "");
-
-      // Restore work items if returned by cloud report object
-      if (Array.isArray(r.workItems) && r.workItems.length > 0) {
-        reportState.workItems = r.workItems.map((it) => ({
-          description: it.description || "",
-          weight: parseFloat(it.weight) || 0,
-          accomplishment: parseFloat(it.accomplishment) || 0,
-          remarks: it.remarks || ""
-        }));
+      // Load the user's saved work breakdown items from cloud draft
+      const parsedBreakdown = parseAccomplishmentsAndWorkItems(
+        r.accomplishments,
+        r.rawExecutiveSummary,
+        r.workItems,
+        r.workItemsJson
+      );
+      reportState.accomplishments = parsedBreakdown.execSummary;
+      if (parsedBreakdown.workItems.length > 0) {
+        reportState.workItems = parsedBreakdown.workItems;
+      } else if (typeof r.workItemsJson === "string" && r.workItemsJson.trim() === "[]") {
+        reportState.workItems = [];
       }
 
-      // Restore photos from cloud report record or Drive photo endpoint
+      if (r.issuesRisks !== undefined) reportState.issuesRisks = String(r.issuesRisks || "");
+      if (r.nextSteps !== undefined) reportState.nextSteps = String(r.nextSteps || "");
+      if (r.verifiedBy) reportState.verifiedBy = String(r.verifiedBy);
+      if (r.approvedBy) reportState.approvedBy = String(r.approvedBy);
+
       const restoredPhotos = await fetchPhotosForReport(r);
       reportState.photos = restoredPhotos;
 
